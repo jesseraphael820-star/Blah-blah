@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg">
+<title>Battle Island 3D</title>
+<style>
+  :root { --hp:#3ddc84; --sh:#4aa8ff; --warn:#ff4d4d; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; touch-action:none; }
+  html,body { margin:0; height:100%; background:#0b1220; overflow:hidden; font-family:system-ui,Roboto,sans-serif; color:#fff; }
+  canvas#view { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #touch { position:fixed; inset:0; z-index:1; }
+  .hud { position:fixed; z-index:2; pointer-events:none; }
+  #mini { top:calc(8px + env(safe-area-inset-top)); left:calc(8px + env(safe-area-inset-left)); width:110px; height:110px; border-radius:50%; border:2px solid #fff8; background:#0007; overflow:hidden; }
+  #mini canvas { width:100%; height:100%; }
+  #top { top:calc(8px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); text-align:center; font-weight:700; text-shadow:0 1px 3px #000; }
+  #top .pill { display:inline-block; background:#000a; border-radius:14px; padding:3px 12px; margin:0 3px; font-size:14px; }
+  #zone { margin-top:5px; font-size:13px; background:#000a; border-radius:12px; display:inline-block; padding:2px 10px; }
+  #zone.danger { background:#b00000cc; }
+  #feed { top:calc(8px + env(safe-area-inset-top)); right:calc(8px + env(safe-area-inset-right)); text-align:right; font-size:12px; text-shadow:0 1px 2px #000; max-width:40vw; }
+  #feed div { background:#0008; margin-bottom:2px; padding:2px 8px; border-radius:8px; display:inline-block; clear:both; float:right; }
+  #bars { left:calc(130px + env(safe-area-inset-left)); top:calc(14px + env(safe-area-inset-top)); width:min(34vw,220px); }
+  .bar { height:12px; background:#0009; border-radius:6px; overflow:hidden; margin-bottom:4px; border:1px solid #fff4; }
+  .bar i { display:block; height:100%; width:100%; transition:width .12s; }
+  #hpbar i { background:var(--hp); } #shbar i { background:var(--sh); }
+  #cross { left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px; }
+  #cross::before,#cross::after { content:""; position:absolute; background:#fff; box-shadow:0 0 2px #000; }
+  #cross::before { left:10px; top:0; width:2px; height:22px; -webkit-mask:linear-gradient(#000 0 7px,transparent 7px 15px,#000 15px); mask:linear-gradient(#000 0 7px,transparent 7px 15px,#000 15px); }
+  #cross::after { top:10px; left:0; height:2px; width:22px; -webkit-mask:linear-gradient(90deg,#000 0 7px,transparent 7px 15px,#000 15px); mask:linear-gradient(90deg,#000 0 7px,transparent 7px 15px,#000 15px); }
+  #cross.hit::before,#cross.hit::after { background:var(--warn); }
+  #vig { inset:0; background:radial-gradient(ellipse at center,transparent 50%,#e00000cc 100%); opacity:0; transition:opacity .25s; }
+  #msg { top:28%; left:0; right:0; text-align:center; font-size:22px; font-weight:800; text-shadow:0 2px 6px #000; opacity:0; transition:opacity .3s; }
+  #ammo { right:calc(24px + env(safe-area-inset-right)); bottom:calc(150px + env(safe-area-inset-bottom)); font-size:20px; font-weight:800; text-shadow:0 1px 3px #000; }
+  #ammo small { font-size:13px; opacity:.8; }
+  .btn { position:fixed; z-index:3; border-radius:50%; background:#ffffff26; border:2px solid #fff9; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; text-shadow:0 1px 2px #000; }
+  .btn.on { background:#ff5a1faa; }
+  #fire { right:calc(30px + env(safe-area-inset-right)); bottom:calc(30px + env(safe-area-inset-bottom)); width:104px; height:104px; font-size:15px; background:#ff3b1f55; }
+  #jump { right:calc(150px + env(safe-area-inset-right)); bottom:calc(36px + env(safe-area-inset-bottom)); width:66px; height:66px; }
+  #reload { right:calc(40px + env(safe-area-inset-right)); bottom:calc(150px + env(safe-area-inset-bottom)); width:0; height:0; border:0; background:none; }
+  #reloadbtn { right:calc(155px + env(safe-area-inset-right)); bottom:calc(110px + env(safe-area-inset-bottom)); width:54px; height:54px; }
+  #joyBase { position:fixed; z-index:3; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; border:2px solid #fff7; background:#ffffff18; display:none; pointer-events:none; }
+  #joyKnob { position:absolute; left:35px; top:35px; width:50px; height:50px; border-radius:50%; background:#fffb; }
+  #joyHint { position:fixed; z-index:2; left:calc(40px + env(safe-area-inset-left)); bottom:calc(50px + env(safe-area-inset-bottom)); width:110px; height:110px; border-radius:50%; border:2px dashed #fff4; pointer-events:none; }
+  .screen { position:fixed; inset:0; z-index:10; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:linear-gradient(#0b1220dd,#12304fcc); padding:16px; }
+  .screen.show { display:flex; }
+  .screen h1 { font-size:clamp(28px,7vw,52px); margin:0 0 6px; letter-spacing:1px; text-shadow:0 3px 0 #c2410c; color:#ffb020; }
+  .screen p { margin:4px 0; opacity:.9; max-width:520px; line-height:1.35; font-size:14px; }
+  .screen button { margin-top:14px; padding:14px 38px; font-size:20px; font-weight:800; border:0; border-radius:14px; background:#ff6a1f; color:#fff; box-shadow:0 4px 0 #a8420c; touch-action:manipulation; }
+  #rotate { z-index:20; background:#0b1220; font-size:18px; }
+  @media (orientation:portrait) { #rotate { display:flex; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="touch"></div>
+
+<div class="hud" id="mini"><canvas id="minimap" width="220" height="220"></canvas></div>
+<div class="hud" id="bars"><div class="bar" id="hpbar"><i></i></div><div class="bar" id="shbar"><i></i></div></div>
+<div class="hud" id="top"><span class="pill" id="alive">👥 100</span><span class="pill" id="kills">☠ 0</span><br><span id="zone"></span></div>
+<div class="hud" id="feed"></div>
+<div class="hud" id="cross"></div>
+<div class="hud" id="vig"></div>
+<div class="hud" id="msg"></div>
+<div class="hud" id="ammo"></div>
+
+<div id="joyHint"></div>
+<div id="joyBase"><div id="joyKnob"></div></div>
+<div class="btn" id="fire">ATIRAR</div>
+<div class="btn" id="jump">PULAR</div>
+<div class="btn" id="reloadbtn">RECAR</div>
+
+<div class="screen show" id="menu">
+  <h1>BATTLE ISLAND 3D</h1>
+  <p>Battle royale rápido: pouse na ilha, pegue itens, fique dentro da zona segura e seja o último vivo.</p>
+  <p><b>Celular:</b> joystick à esquerda · arraste a direita para mirar · ATIRAR (arraste sobre o botão também mira)<br>
+     <b>PC:</b> WASD, mouse, clique = atirar, Espaço = pular, R = recarregar</p>
+  <p>🟢 vida · 🔵 escudo · 🟡 munição</p>
+  <button id="play">JOGAR</button>
+</div>
+<div class="screen" id="over">
+  <h1 id="overTitle"></h1>
+  <p id="overText"></p>
+  <button id="again">JOGAR DE NOVO</button>
+</div>
+<div class="screen" id="rotate"><div>📱↻ Gire o celular para o modo paisagem</div></div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>
