@@ -21,7 +21,7 @@
   #top .pill { display:inline-block; background:#000a; border-radius:14px; padding:3px 12px; margin:0 3px; font-size:14px; }
   #zone { margin-top:5px; font-size:13px; background:#000a; border-radius:12px; display:inline-block; padding:2px 10px; }
   #zone.danger { background:#b00000cc; }
-  #feed { top:calc(8px + env(safe-area-inset-top)); right:calc(8px + env(safe-area-inset-right)); text-align:right; font-size:12px; text-shadow:0 1px 2px #000; max-width:40vw; }
+  #feed { top:calc(8px + env(safe-area-inset-top)); right:calc(58px + env(safe-area-inset-right)); text-align:right; font-size:12px; text-shadow:0 1px 2px #000; max-width:40vw; }
   #feed div { background:#0008; margin-bottom:2px; padding:2px 8px; border-radius:8px; display:inline-block; clear:both; float:right; }
   #bars { left:calc(130px + env(safe-area-inset-left)); top:calc(14px + env(safe-area-inset-top)); width:min(34vw,220px); }
   .bar { height:12px; background:#0009; border-radius:6px; overflow:hidden; margin-bottom:4px; border:1px solid #fff4; }
@@ -58,6 +58,7 @@
   #reloadbtn { right:calc(155px + env(safe-area-inset-right)); bottom:calc(110px + env(safe-area-inset-bottom)); width:54px; height:54px; }
   #adsbtn { right:calc(36px + env(safe-area-inset-right)); bottom:calc(142px + env(safe-area-inset-bottom)); width:56px; height:56px; }
   #pickbtn { display:none; right:calc(230px + env(safe-area-inset-right)); bottom:calc(100px + env(safe-area-inset-bottom)); width:84px; height:84px; flex-direction:column; text-align:center; white-space:pre-line; font-size:12px; line-height:1.15; background:#000a; border-color:#fff; }
+  #carbtn { display:none; right:calc(230px + env(safe-area-inset-right)); bottom:calc(196px + env(safe-area-inset-bottom)); width:78px; height:64px; border-radius:16px; text-align:center; background:#0a3a7aaa; border-color:#4aa8ff; }
   #crossbtn { left:calc(10px + env(safe-area-inset-left)); top:calc(126px + env(safe-area-inset-top)); width:42px; height:42px; font-size:11px; border-radius:12px; }
   #joyBase { position:fixed; z-index:3; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; border:2px solid #fff7; background:#ffffff18; display:none; pointer-events:none; }
   #joyKnob { position:absolute; left:35px; top:35px; width:50px; height:50px; border-radius:50%; background:#fffb; }
@@ -104,6 +105,7 @@
 <div class="btn" id="adsbtn">MIRAR</div>
 <div class="btn" id="pickbtn"></div>
 <div class="btn" id="crossbtn">MIRA</div>
+<div class="btn" id="carbtn"></div>
 
 <div class="screen show" id="menu">
   <h1>BATTLE ISLAND 3D</h1>
@@ -112,6 +114,7 @@
      <b>PC:</b> WASD, mouse, clique = atirar, Espaço = pular, R = recarregar</p>
   <p class="help2">Comece com uma pistola e ache armas melhores: ⚪ comum · 🔵 rara · 🟣 épica · 🟠 lendária. Toque em PEGAR (PC: E) para trocar de arma.</p>
   <p class="help2">MIRAR dá zoom (a sniper usa luneta; PC: botão direito). O botão MIRA troca o estilo do crosshair (PC: C). Os números de dano aparecem sobre o alvo; amarelo = headshot.</p>
+  <p class="help2">🚗 Chegue perto de um carro e toque em ENTRAR (PC: F). Joystick: cima acelera, baixo dá ré, lados viram; FREIO = freio de mão. Atropele inimigos em alta velocidade (eles voam como ragdoll), mas bater em obstáculos machuca você.</p>
   <p>🟢 vida · 🔵 escudo · 🟡 munição</p>
   <button id="play">JOGAR</button>
 </div>
