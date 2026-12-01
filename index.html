@@ -32,9 +32,23 @@
   #cross::before { left:10px; top:0; width:2px; height:22px; -webkit-mask:linear-gradient(#000 0 7px,transparent 7px 15px,#000 15px); mask:linear-gradient(#000 0 7px,transparent 7px 15px,#000 15px); }
   #cross::after { top:10px; left:0; height:2px; width:22px; -webkit-mask:linear-gradient(90deg,#000 0 7px,transparent 7px 15px,#000 15px); mask:linear-gradient(90deg,#000 0 7px,transparent 7px 15px,#000 15px); }
   #cross.hit::before,#cross.hit::after { background:var(--warn); }
+  #cross.s-dot::before,#cross.s-dot::after,#cross.s-ring::before,#cross.s-ring::after { display:none; }
+  #cross.s-dot { background:radial-gradient(circle,#fff 0 3px,transparent 3.5px); filter:drop-shadow(0 0 1.5px #000); }
+  #cross.s-ring { border:2px solid #fff; border-radius:50%; box-shadow:0 0 2px #000; background:radial-gradient(circle,#fff 0 1.5px,transparent 2px); }
+  #cross.s-dot.hit { filter:drop-shadow(0 0 3px #f00) hue-rotate(150deg) saturate(8); }
+  #cross.s-ring.hit { border-color:var(--warn); }
+  #dmg { inset:0; overflow:hidden; z-index:4; }
+  .dn { position:fixed; left:0; top:0; font-weight:900; font-size:22px; color:#fff; text-shadow:0 0 3px #000,0 2px 4px #000; -webkit-text-stroke:1px #0008; will-change:transform; font-variant-numeric:tabular-nums; }
+  .dn.head { color:#ffd23d; font-size:27px; }
+  .dn.big { font-size:30px; color:#ff6a3d; }
+  #taken { left:50%; bottom:calc(34% ); transform:translateX(-50%); color:#ff5a5a; font-weight:900; font-size:22px; text-shadow:0 1px 3px #000; opacity:0; transition:opacity .25s; }
+  #scope { inset:0; display:none; background:radial-gradient(circle at center,transparent 0 33vh,#000 33.4vh); z-index:1; }
+  #scope::before,#scope::after { content:""; position:absolute; background:#000c; }
+  #scope::before { left:50%; top:calc(50% - 33vh); width:1px; height:66vh; }
+  #scope::after { top:50%; left:calc(50% - 33vh); height:1px; width:66vh; }
   #vig { inset:0; background:radial-gradient(ellipse at center,transparent 50%,#e00000cc 100%); opacity:0; transition:opacity .25s; }
   #msg { top:28%; left:0; right:0; text-align:center; font-size:22px; font-weight:800; text-shadow:0 2px 6px #000; opacity:0; transition:opacity .3s; }
-  #ammo { right:calc(24px + env(safe-area-inset-right)); bottom:calc(150px + env(safe-area-inset-bottom)); font-size:20px; font-weight:800; text-shadow:0 1px 3px #000; }
+  #ammo { right:calc(24px + env(safe-area-inset-right)); bottom:calc(208px + env(safe-area-inset-bottom)); text-align:right; font-size:20px; font-weight:800; text-shadow:0 1px 3px #000; }
   #ammo small { font-size:13px; opacity:.8; }
   .btn { position:fixed; z-index:3; border-radius:50%; background:#ffffff26; border:2px solid #fff9; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; text-shadow:0 1px 2px #000; }
   .btn.on { background:#ff5a1faa; }
@@ -42,6 +56,9 @@
   #jump { right:calc(150px + env(safe-area-inset-right)); bottom:calc(36px + env(safe-area-inset-bottom)); width:66px; height:66px; }
   #reload { right:calc(40px + env(safe-area-inset-right)); bottom:calc(150px + env(safe-area-inset-bottom)); width:0; height:0; border:0; background:none; }
   #reloadbtn { right:calc(155px + env(safe-area-inset-right)); bottom:calc(110px + env(safe-area-inset-bottom)); width:54px; height:54px; }
+  #adsbtn { right:calc(36px + env(safe-area-inset-right)); bottom:calc(142px + env(safe-area-inset-bottom)); width:56px; height:56px; }
+  #pickbtn { display:none; right:calc(230px + env(safe-area-inset-right)); bottom:calc(100px + env(safe-area-inset-bottom)); width:84px; height:84px; flex-direction:column; text-align:center; white-space:pre-line; font-size:12px; line-height:1.15; background:#000a; border-color:#fff; }
+  #crossbtn { left:calc(10px + env(safe-area-inset-left)); top:calc(126px + env(safe-area-inset-top)); width:42px; height:42px; font-size:11px; border-radius:12px; }
   #joyBase { position:fixed; z-index:3; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; border:2px solid #fff7; background:#ffffff18; display:none; pointer-events:none; }
   #joyKnob { position:absolute; left:35px; top:35px; width:50px; height:50px; border-radius:50%; background:#fffb; }
   #joyHint { position:fixed; z-index:2; left:calc(40px + env(safe-area-inset-left)); bottom:calc(50px + env(safe-area-inset-bottom)); width:110px; height:110px; border-radius:50%; border:2px dashed #fff4; pointer-events:none; }
@@ -60,9 +77,12 @@
 
 <div class="hud" id="mini"><canvas id="minimap" width="220" height="220"></canvas></div>
 <div class="hud" id="bars"><div class="bar" id="hpbar"><i></i></div><div class="bar" id="shbar"><i></i></div></div>
-<div class="hud" id="top"><span class="pill" id="alive">👥 100</span><span class="pill" id="kills">☠ 0</span><br><span id="zone"></span></div>
+<div class="hud" id="top"><span class="pill" id="alive">👥 100</span><span class="pill" id="kills">☠ 0</span><span class="pill" id="dmgTotal">💥 0</span><br><span id="zone"></span></div>
 <div class="hud" id="feed"></div>
 <div class="hud" id="cross"></div>
+<div class="hud" id="scope"></div>
+<div class="hud" id="dmg"></div>
+<div class="hud" id="taken"></div>
 <div class="hud" id="vig"></div>
 <div class="hud" id="msg"></div>
 <div class="hud" id="ammo"></div>
@@ -72,12 +92,17 @@
 <div class="btn" id="fire">ATIRAR</div>
 <div class="btn" id="jump">PULAR</div>
 <div class="btn" id="reloadbtn">RECAR</div>
+<div class="btn" id="adsbtn">MIRAR</div>
+<div class="btn" id="pickbtn"></div>
+<div class="btn" id="crossbtn">MIRA</div>
 
 <div class="screen show" id="menu">
   <h1>BATTLE ISLAND 3D</h1>
   <p>Battle royale rápido: pouse na ilha, pegue itens, fique dentro da zona segura e seja o último vivo.</p>
   <p><b>Celular:</b> joystick à esquerda · arraste a direita para mirar · ATIRAR (arraste sobre o botão também mira)<br>
      <b>PC:</b> WASD, mouse, clique = atirar, Espaço = pular, R = recarregar</p>
+  <p>Comece com uma pistola e ache armas melhores: ⚪ comum · 🔵 rara · 🟣 épica · 🟠 lendária. Toque em PEGAR (PC: E) para trocar de arma.</p>
+  <p>MIRAR dá zoom (a sniper usa luneta; PC: botão direito). O botão MIRA troca o estilo do crosshair (PC: C). Os números de dano aparecem sobre o alvo; amarelo = headshot.</p>
   <p>🟢 vida · 🔵 escudo · 🟡 munição</p>
   <button id="play">JOGAR</button>
 </div>

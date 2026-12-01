@@ -255,7 +255,7 @@ class Entity {
     this.name = name; this.isPlayer = isPlayer;
     this.x = 0; this.y = 0; this.z = 0; this.vy = 0; this.yaw = 0; this.pitch = 0;
     this.hp = 100; this.shield = 0; this.alive = true; this.kills = 0;
-    this.mag = 30; this.reserve = 90; this.cd = 0; this.reloading = 0; this.moving = 0; this.flashT = 0;
+    this.mag = 30; this.reserve = 90; this.weapon = 'pistol'; this.dmgDealt = 0; this.shots = 0; this.hits = 0; this.heads = 0; this.latch = false; this.cd = 0; this.reloading = 0; this.moving = 0; this.flashT = 0;
     this.mesh = makeSoldier(color);
     scene.add(this.mesh);
     // IA
@@ -265,10 +265,14 @@ class Entity {
   damage(amount, attacker, headshot) {
     if (!this.alive || state !== 'playing') return;
     let a = amount;
+    const dealt = Math.min(amount, this.hp + this.shield);
     if (this.shield > 0) { const s = Math.min(this.shield, a); this.shield -= s; a -= s; }
     this.hp -= a;
-    if (this.isPlayer) { $('vig').style.opacity = '1'; setTimeout(() => $('vig').style.opacity = '0', 120); }
-    if (attacker === player && !this.isPlayer) { hitmarker(headshot); }
+    if (this.isPlayer) { $('vig').style.opacity = '1'; setTimeout(() => $('vig').style.opacity = '0', 120); if (attacker) showTaken(dealt); }
+    if (attacker === player && !this.isPlayer) {
+      attacker.dmgDealt += dealt; attacker.hits++; if (headshot) attacker.heads++;
+      hitmarker(headshot); dmgNumber(this, dealt, headshot);
+    }
     if (this.hp <= 0) this.die(attacker);
   }
   die(attacker) {
@@ -280,28 +284,64 @@ class Entity {
       if (attacker === player) showMsg(`+1 Abate · ${this.name}`);
     } else feed(`${this.name} caiu fora da zona`);
     // drop
-    const k = ['ammo', 'med', 'shield'][(Math.random() * 3) | 0];
-    spawnLoot(k, this.x, this.z);
+    spawnLoot(randLoot(1.3), this.x, this.z);
     onDeath(this, attacker);
   }
 }
 
 // ---------- itens ----------
 const lootList = [];
-const LOOT = { med: { color: 0x2ee86b, label: '+Vida' }, shield: { color: 0x3da5ff, label: '+Escudo' }, ammo: { color: 0xffd23d, label: '+Munição' } };
+const RARITY = { common: 0xdddddd, rare: 0x3da5ff, epic: 0xb65cff, legend: 0xffb020 };
+const LOOT = {
+  med: { color: 0x2ee86b, label: '+Vida' }, shield: { color: 0x3da5ff, label: '+Escudo' }, ammo: { color: 0xffd23d, label: '+Munição' },
+  pistol: { color: RARITY.common, label: 'Pistola', weapon: true }, smg: { color: RARITY.rare, label: 'SMG', weapon: true },
+  ar: { color: RARITY.epic, label: 'Rifle AR', weapon: true }, shotgun: { color: RARITY.epic, label: 'Escopeta', weapon: true },
+  sniper: { color: RARITY.legend, label: 'Sniper', weapon: true },
+};
+const LOOT_TABLE = [['med', 20], ['shield', 15], ['ammo', 22], ['pistol', 6], ['smg', 14], ['ar', 12], ['shotgun', 9], ['sniper', 4]];
+function randLoot(boost = 1) {
+  const tbl = LOOT_TABLE.map(([k, w]) => [k, LOOT[k].weapon ? w * boost : w]);
+  let t = tbl.reduce((a, x) => a + x[1], 0) * Math.random();
+  for (const [k, w] of tbl) { if ((t -= w) <= 0) return k; }
+  return 'ammo';
+}
 const lootGeo = new THREE.OctahedronGeometry(0.35);
+const gunGeo = new THREE.BoxGeometry(0.95, 0.2, 0.22);
+const beamGeo = new THREE.CylinderGeometry(0.08, 0.08, 4, 6, 1, true);
+const lootMats = {}, beamMats = {};
 function spawnLoot(kind, x, z) {
-  const m = new THREE.Mesh(lootGeo, new THREE.MeshBasicMaterial({ color: LOOT[kind].color }));
-  m.position.set(x, 0.9, z); scene.add(m);
-  lootList.push({ kind, x, z, mesh: m, t: Math.random() * 6 });
+  const def = LOOT[kind];
+  const mt = lootMats[kind] || (lootMats[kind] = new THREE.MeshBasicMaterial({ color: def.color }));
+  const bm = beamMats[kind] || (beamMats[kind] = new THREE.MeshBasicMaterial({ color: def.color, transparent: true, opacity: def.weapon ? 0.22 : 0.1, depthWrite: false, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(def.weapon ? gunGeo : lootGeo, mt);
+  m.position.set(x, 0.9, z);
+  const beam = new THREE.Mesh(beamGeo, bm); beam.position.set(0, 1.4, 0); m.add(beam);
+  scene.add(m);
+  lootList.push({ kind, x, z, mesh: m, beam, t: Math.random() * 6 });
 }
 function clearLoot() { for (const l of lootList) scene.remove(l.mesh); lootList.length = 0; }
+let nearW = null;
+function pickWeapon(l) {
+  const p = player, def = LOOT[l.kind], W = WEAPONS[l.kind];
+  const i = lootList.indexOf(l); if (i < 0) return;
+  scene.remove(l.mesh); lootList.splice(i, 1);
+  if (p.weapon === l.kind) { p.reserve = Math.min(240, p.reserve + W.mag); showMsg(`+${W.mag} munição · ${def.label}`, 900); }
+  else {
+    const a = Math.random() * 6.28; spawnLoot(p.weapon, p.x + Math.cos(a) * 1.8, p.z + Math.sin(a) * 1.8); // solta a arma antiga
+    p.weapon = l.kind; p.mag = W.mag; p.reloading = 0; p.latch = false;
+    showMsg(`Equipou ${def.label}`, 1200);
+  }
+  sfx('pick');
+}
 function updateLoot(dt, now) {
+  nearW = null; let nd = 2.4;
   for (let i = lootList.length - 1; i >= 0; i--) {
     const l = lootList[i];
-    l.mesh.rotation.y += dt * 2; l.mesh.position.y = 0.9 + Math.sin(now * 3 + l.t) * 0.12;
+    l.mesh.rotation.y += dt * 2; l.mesh.position.y = 0.9 + Math.sin(now * 3 + l.t) * 0.12; l.beam.rotation.y = -l.mesh.rotation.y;
     if (!player.alive) continue;
-    if (Math.hypot(l.x - player.x, l.z - player.z) < 1.6 && Math.abs(player.y - 0) < 3.5) {
+    const d = Math.hypot(l.x - player.x, l.z - player.z);
+    if (LOOT[l.kind].weapon) { if (d < nd && Math.abs(player.y) < 3.5) { nd = d; nearW = l; } continue; }
+    if (d < 1.6 && Math.abs(player.y - 0) < 3.5) {
       let used = true;
       if (l.kind === 'med') { if (player.hp >= 100) used = false; else player.hp = Math.min(100, player.hp + 40); }
       else if (l.kind === 'shield') { if (player.shield >= 100) used = false; else player.shield = Math.min(100, player.shield + 50); }
@@ -309,6 +349,10 @@ function updateLoot(dt, now) {
       if (used) { showMsg(LOOT[l.kind].label, 700); scene.remove(l.mesh); lootList.splice(i, 1); sfx('pick'); }
     }
   }
+  if (nearW && input.pick) pickWeapon(nearW);
+  input.pick = false;
+  const pb = $('pickbtn'), want = nearW && lootList.includes(nearW) ? 'PEGAR\n' + LOOT[nearW.kind].label : '';
+  if (lastHud.pick !== want) { lastHud.pick = want; pb.style.display = want ? 'flex' : 'none'; pb.innerText = want; pb.style.borderColor = want ? '#' + LOOT[nearW.kind].color.toString(16).padStart(6, '0') : ''; }
 }
 
 // ---------- zona ----------
@@ -383,7 +427,7 @@ function sfx(kind, vol = 1) {
   } catch (e) { /* ignore */ }
 }
 
-function castShot(shooter, ox, oy, oz, dx, dy, dz, dmg) {
+function castShot(shooter, ox, oy, oz, dx, dy, dz, dmg, falloff = false) {
   const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
   let best = rayBoxes(ox, oy, oz, dx, dy, dz, 160), hitE = null, head = false;
   for (const e of entities) {
@@ -400,14 +444,23 @@ function castShot(shooter, ox, oy, oz, dx, dy, dz, dmg) {
   shooter.flashT = 0.05;
   const dist = Math.hypot(shooter.x - player.x, shooter.z - player.z);
   sfx('shot', shooter === player ? 1 : clamp(1 - dist / 90, 0, 0.8));
+  if (falloff) dmg *= clamp(1 - best / 30, 0.15, 1);
   if (hitE) hitE.damage(head ? dmg * 2 : dmg, shooter, head);
 }
 
 // ---------- jogador ----------
-const input = { fx: 0, fy: 0, mx: 0, my: 0, fire: false, jump: false, reload: false };
+const input = { fx: 0, fy: 0, mx: 0, my: 0, fire: false, jump: false, reload: false, pick: false, ads: false };
 const keys = {};
 let yaw = 0, pitch = 0.05;
-const PLAYER_DMG = 15, FIRE_RATE = 0.115;
+const WEAPONS = {
+  pistol: { name: 'Pistola', dmg: 18, rate: 0.28, mag: 12, spread: 0.004, pellets: 1, reload: 1.2, zoom: 1.35, auto: false, kick: 0.006 },
+  smg: { name: 'SMG', dmg: 9, rate: 0.065, mag: 40, spread: 0.014, pellets: 1, reload: 1.5, zoom: 1.4, auto: true, kick: 0.0025 },
+  ar: { name: 'Rifle AR', dmg: 15, rate: 0.115, mag: 30, spread: 0.007, pellets: 1, reload: 1.7, zoom: 1.7, auto: true, kick: 0.0035 },
+  shotgun: { name: 'Escopeta', dmg: 9, rate: 0.85, mag: 6, spread: 0.055, pellets: 8, reload: 2.4, zoom: 1.2, auto: false, kick: 0.03, falloff: true },
+  sniper: { name: 'Sniper', dmg: 75, rate: 1.15, mag: 5, spread: 0.0, pellets: 1, reload: 2.5, zoom: 4, auto: false, kick: 0.05, scope: true },
+};
+let adsT = 0;
+const BASE_FOV = 70;
 
 function updatePlayer(dt) {
   const p = player;
@@ -424,23 +477,35 @@ function updatePlayer(dt) {
   input.jump = false;
   physics(p, dt);
 
+  const W = WEAPONS[p.weapon];
+  const ads = input.ads || keys.ads;
+  adsT = lerp(adsT, ads ? 1 : 0, Math.min(1, dt * 12));
+  const fov = lerp(BASE_FOV, BASE_FOV / W.zoom, adsT);
+  if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  const scoped = !!W.scope && adsT > 0.85;
+  if (lastHud.scope !== scoped) { lastHud.scope = scoped; $('scope').style.display = scoped ? 'block' : 'none'; $('cross').style.visibility = scoped ? 'hidden' : 'visible'; }
+  $('adsbtn').classList.toggle('on', !!ads);
+
   p.cd -= dt;
   if (p.reloading > 0) { p.reloading -= dt; if (p.reloading <= 0) finishReload(p); }
   if (input.reload || keys.r) { startReload(p); input.reload = false; }
   const wantFire = input.fire || keys.mouse;
-  if (wantFire && p.reloading <= 0 && p.cd <= 0) {
+  if (!wantFire) p.latch = false;
+  if (wantFire && p.reloading <= 0 && p.cd <= 0 && (W.auto || !p.latch)) {
     if (p.mag <= 0) startReload(p);
     else {
-      p.mag--; p.cd = FIRE_RATE;
+      p.mag--; p.cd = W.rate; p.latch = true; p.shots++;
       const cam = camState; // origem na câmera, direção da mira
-      const sp2 = 0.006;
-      castShot(p, cam.x, cam.y, cam.z, cam.dx + (Math.random() - 0.5) * sp2, cam.dy + (Math.random() - 0.5) * sp2, cam.dz + (Math.random() - 0.5) * sp2, PLAYER_DMG);
-      pitch = clamp(pitch + 0.0035, -1.2, 1.2);
+      const sp2 = W.spread * (1 - 0.5 * adsT) * (1 + 0.6 * p.moving);
+      for (let k = 0; k < W.pellets; k++) {
+        castShot(p, cam.x, cam.y, cam.z, cam.dx + (Math.random() - 0.5) * sp2 * 2, cam.dy + (Math.random() - 0.5) * sp2 * 2, cam.dz + (Math.random() - 0.5) * sp2 * 2, W.dmg, !!W.falloff);
+      }
+      pitch = clamp(pitch + W.kick * (1 - 0.4 * adsT), -1.2, 1.2);
     }
   }
 }
-function startReload(e) { if (e.reloading > 0 || e.mag >= 30 || e.reserve <= 0) return; e.reloading = 1.6; }
-function finishReload(e) { const n = Math.min(30 - e.mag, e.reserve); e.mag += n; e.reserve -= n; }
+function startReload(e) { const W = e.isPlayer ? WEAPONS[e.weapon] : null; if (e.reloading > 0 || e.mag >= (W ? W.mag : 30) || e.reserve <= 0) return; e.reloading = W ? W.reload : 1.6; }
+function finishReload(e) { const n = Math.min(WEAPONS[e.weapon].mag - e.mag, e.reserve); e.mag += n; e.reserve -= n; }
 
 // ---------- câmera ----------
 const camState = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: -1 };
@@ -541,10 +606,11 @@ let graceT = 0;
 
 function clearEntities() { for (const e of entities) scene.remove(e.mesh); entities.length = 0; }
 function resetGame() {
-  clearEntities(); clearLoot();
+  clearEntities(); clearLoot(); clearDmgNumbers();
   $('feed').innerHTML = '';
   player = new Entity('Você', true, 0xff7a1a);
   const [px, pz] = spawnPos(0); player.x = px; player.z = pz; player.yaw = yaw = Math.random() * 6.28; pitch = 0.05;
+  player.weapon = 'pistol'; player.mag = WEAPONS.pistol.mag; player.reserve = 60;
   entities.push(player);
   const colors = [0x4f7fd1, 0xc24b4b, 0x6aa84f, 0x8e5bc2, 0xd1b84f, 0x4fb3b3];
   for (let i = 0; i < BOT_COUNT; i++) {
@@ -552,8 +618,10 @@ function resetGame() {
     const [x, z] = spawnPos(14); b.x = x; b.z = z; b.yaw = Math.random() * 6.28;
     entities.push(b);
   }
-  for (const s of lootSpots) spawnLoot(['med', 'ammo', 'shield', 'ammo'][(Math.random() * 4) | 0], s.x, s.z);
-  for (let i = 0; i < 25; i++) { const [x, z] = spawnPos(0); spawnLoot(['med', 'ammo', 'shield'][(Math.random() * 3) | 0], x, z); }
+  for (const s of lootSpots) spawnLoot(randLoot(2.2), s.x, s.z);
+  for (let i = 0; i < 40; i++) { const [x, z] = spawnPos(0); spawnLoot(randLoot(1), x, z); }
+  { const sx = blocked(player.x + 3, player.z, 0, 1) ? -3 : 3; spawnLoot('smg', player.x + sx, player.z); }
+  adsT = 0; input.ads = false; camera.fov = BASE_FOV; camera.updateProjectionMatrix();
   resetZone(); aliveCount = entities.length; startedAt = performance.now(); graceT = 6;
 }
 function onDeath(e, attacker) {
@@ -568,7 +636,8 @@ function endGame(win) {
   input.fire = false; keys.mouse = false;
   const rank = win ? 1 : aliveCount + 1 > entities.length ? entities.length : aliveCount + 1;
   $('overTitle').textContent = win ? '🏆 CAMPEÃO!' : 'ELIMINADO';
-  $('overText').textContent = `Posição #${rank} de ${entities.length} · ${player.kills} abates · ${Math.round((performance.now() - startedAt) / 1000)}s`;
+  const acc = player.shots ? Math.round(player.hits / player.shots * 100) : 0;
+  $('overText').innerHTML = `Posição #${rank} de ${entities.length} · ${player.kills} abates · ${Math.round((performance.now() - startedAt) / 1000)}s<br>💥 Dano causado: <b>${Math.round(player.dmgDealt)}</b> · 🎯 Precisão: <b>${acc}%</b> · Headshots: <b>${player.heads}</b>`;
   $('over').classList.add('show');
   if (document.pointerLockElement) document.exitPointerLock();
 }
@@ -576,6 +645,41 @@ function startGame() {
   resetGame(); state = 'playing';
   $('menu').classList.remove('show'); $('over').classList.remove('show');
   showMsg('Sobreviva! Fique dentro da zona.', 2500);
+}
+
+// ---------- números de dano ----------
+const dnList = [];
+const _v = new THREE.Vector3();
+function dmgNumber(ent, val, head) {
+  const now = performance.now(); let d = ent.dn;
+  if (d && now - d.born < 800) { d.sum += val; d.head = d.head || head; d.born = now; d.pop = now; }
+  else {
+    const el = document.createElement('div'); $('dmg').appendChild(el);
+    d = { el, sum: val, head, born: now, pop: now, ent, x: 0, y: 0, z: 0 }; ent.dn = d; dnList.push(d);
+  }
+  d.x = ent.x; d.y = ent.y; d.z = ent.z;
+  d.el.textContent = Math.round(d.sum);
+  d.el.className = 'dn' + (d.head ? ' head' : '') + (d.sum >= 60 ? ' big' : '');
+}
+function updateDmgNumbers() {
+  const now = performance.now(), w = window.innerWidth, h = window.innerHeight;
+  camera.updateMatrixWorld();
+  for (let i = dnList.length - 1; i >= 0; i--) {
+    const d = dnList[i], age = (now - d.born) / 900;
+    if (age >= 1) { d.el.remove(); if (d.ent.dn === d) d.ent.dn = null; dnList.splice(i, 1); continue; }
+    if (d.ent.alive) { d.x = d.ent.x; d.y = d.ent.y; d.z = d.ent.z; }
+    _v.set(d.x, d.y + 2.2 + age * 0.9, d.z).project(camera);
+    if (_v.z > 1) { d.el.style.opacity = 0; continue; }
+    const pop = Math.max(0, 1 - (now - d.pop) / 140);
+    d.el.style.opacity = 1 - age * age;
+    d.el.style.transform = `translate(${((_v.x + 1) / 2 * w).toFixed(1)}px,${((1 - _v.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%) scale(${(1 + pop * 0.5).toFixed(2)})`;
+  }
+}
+function clearDmgNumbers() { for (const d of dnList) d.el.remove(); dnList.length = 0; }
+let takenSum = 0, takenTimer = 0;
+function showTaken(v) {
+  takenSum += v; const el = $('taken'); el.textContent = '-' + Math.round(takenSum); el.style.opacity = '1';
+  clearTimeout(takenTimer); takenTimer = setTimeout(() => { el.style.opacity = '0'; takenSum = 0; }, 900);
 }
 
 // ---------- HUD ----------
@@ -590,8 +694,8 @@ function updateHud() {
   const p = player;
   $('hpbar').firstElementChild.style.width = clamp(p.hp, 0, 100) + '%';
   $('shbar').firstElementChild.style.width = clamp(p.shield, 0, 100) + '%';
-  setText('alive', `👥 ${aliveCount}`); setText('kills', `☠ ${p.kills}`);
-  const am = $('ammo'); const txt = p.reloading > 0 ? 'RECARREGANDO…' : `${p.mag} <small>/ ${p.reserve}</small>`;
+  setText('alive', `👥 ${aliveCount}`); setText('kills', `☠ ${p.kills}`); setText('dmgTotal', `💥 ${Math.round(p.dmgDealt)}`);
+  const am = $('ammo'); const WW = WEAPONS[p.weapon]; const txt = `<small style="color:#${LOOT[p.weapon].color.toString(16).padStart(6, '0')}">${WW.name}</small><br>` + (p.reloading > 0 ? 'RECARREGANDO…' : `${p.mag} <small>/ ${p.reserve}</small>`);
   if (lastHud.ammo !== txt) { lastHud.ammo = txt; am.innerHTML = txt; }
   const ph = PHASES[zone.phase]; const outside = Math.hypot(p.x - zone.cx, p.z - zone.cz) > zone.r;
   const z = $('zone');
@@ -621,7 +725,7 @@ function drawMinimap() {
 const touchLayer = $('touch');
 const joy = { id: null, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0 };
 const SENS = 0.0055;
-function applyLook(dx, dy) { yaw -= dx * SENS; pitch = clamp(pitch - dy * SENS, -1.0, 1.1); }
+function applyLook(dx, dy) { const k = camera.fov / BASE_FOV; yaw -= dx * SENS * k; pitch = clamp(pitch - dy * SENS * k, -1.0, 1.1); }
 
 touchLayer.addEventListener('pointerdown', (ev) => {
   if (ev.pointerType === 'mouse') { if (state === 'playing' && !document.pointerLockElement) canvas.requestPointerLock?.(); return; }
@@ -659,13 +763,22 @@ function bindBtn(id, down, up, move) {
 bindBtn('fire', () => input.fire = true, () => input.fire = false, applyLook);
 bindBtn('jump', () => input.jump = true);
 bindBtn('reloadbtn', () => input.reload = true);
+bindBtn('pickbtn', () => input.pick = true);
+(() => { const el = $('adsbtn'); el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); input.ads = !input.ads; }); })();
+const CROSS = ['s-cross', 's-dot', 's-ring'];
+let crossI = 0;
+try { crossI = clamp(parseInt(localStorage.getItem('bi3d-cross') || '0', 10) || 0, 0, CROSS.length - 1); } catch (e) { /* ignore */ }
+function applyCross() { const c = $('cross'); CROSS.forEach(k => c.classList.remove(k)); c.classList.add(CROSS[crossI]); }
+applyCross();
+$('crossbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); crossI = (crossI + 1) % CROSS.length; applyCross(); try { localStorage.setItem('bi3d-cross', String(crossI)); } catch (_) { /* ignore */ } });
 
 // PC
-window.addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); keys[k] = true; if (k === ' ') e.preventDefault(); });
+window.addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (k === 'e' && !keys.e) input.pick = true; if (k === 'c' && !keys.c) $('crossbtn').dispatchEvent(new PointerEvent('pointerdown')); keys[k] = true; if (k === ' ') e.preventDefault(); });
 window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 document.addEventListener('mousemove', (e) => { if (document.pointerLockElement) applyLook(e.movementX, e.movementY); });
-document.addEventListener('mousedown', (e) => { if (document.pointerLockElement && e.button === 0) keys.mouse = true; });
-document.addEventListener('mouseup', (e) => { if (e.button === 0) keys.mouse = false; });
+document.addEventListener('mousedown', (e) => { if (document.pointerLockElement && e.button === 0) keys.mouse = true; if (e.button === 2) keys.ads = true; });
+document.addEventListener('mouseup', (e) => { if (e.button === 0) keys.mouse = false; if (e.button === 2) keys.ads = false; });
+document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // menu
 async function enterFullscreen() {
@@ -676,7 +789,7 @@ function begin() { initAudio(); if (window.matchMedia('(pointer:coarse)').matche
 $('play').addEventListener('click', begin);
 $('again').addEventListener('click', begin);
 const isTouch = window.matchMedia('(pointer:coarse)').matches;
-if (!isTouch) for (const id of ['fire', 'jump', 'reloadbtn', 'joyHint']) $(id).style.display = 'none';
+if (!isTouch) for (const id of ['fire', 'jump', 'reloadbtn', 'joyHint', 'adsbtn']) $(id).style.display = 'none';
 
 // ---------- loop ----------
 let last = performance.now();
@@ -703,6 +816,7 @@ function frame(nowMs) {
     }
     if (player.alive) updateCamera();
     else { camera.position.y += dt * 0.5; }
+    updateDmgNumbers();
     updateHud();
   } else {
     const a = now * 0.1; camera.position.set(Math.cos(a) * 70, 30, Math.sin(a) * 70); camera.lookAt(0, 4, 0);
@@ -715,4 +829,4 @@ function frame(nowMs) {
 requestAnimationFrame(frame);
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__game = { camState, aim(y, p) { yaw = y; pitch = p; }, get state() { return state; }, get player() { return player; }, entities, zone, startGame };
+window.__game = { cam: camera, loot: lootList, camState, aim(y, p) { yaw = y; pitch = p; }, get state() { return state; }, get player() { return player; }, entities, zone, startGame };
