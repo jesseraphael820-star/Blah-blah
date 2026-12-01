@@ -64,6 +64,15 @@
   #joyHint { position:fixed; z-index:2; left:calc(40px + env(safe-area-inset-left)); bottom:calc(50px + env(safe-area-inset-bottom)); width:110px; height:110px; border-radius:50%; border:2px dashed #fff4; pointer-events:none; }
   .screen { position:fixed; inset:0; z-index:10; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:linear-gradient(#0b1220dd,#12304fcc); padding:16px; }
   .screen.show { display:flex; }
+  .screen { overflow-y:auto; justify-content:safe center; }
+  @media (max-height:520px) {
+    .screen { padding:8px 16px; }
+    .screen h1 { font-size:26px; margin:0 0 2px; }
+    .screen p { font-size:11.5px; margin:2px 0; line-height:1.25; }
+    .screen button { margin-top:8px; padding:9px 28px; font-size:17px; }
+    #menu .help2 { display:none; }
+  }
+  #fsbtn { position:fixed; z-index:11; top:calc(8px + env(safe-area-inset-top)); right:calc(8px + env(safe-area-inset-right)); width:42px; height:42px; border-radius:12px; border:2px solid #fff9; background:#0008; color:#fff; font-size:20px; display:flex; align-items:center; justify-content:center; }
   .screen h1 { font-size:clamp(28px,7vw,52px); margin:0 0 6px; letter-spacing:1px; text-shadow:0 3px 0 #c2410c; color:#ffb020; }
   .screen p { margin:4px 0; opacity:.9; max-width:520px; line-height:1.35; font-size:14px; }
   .screen button { margin-top:14px; padding:14px 38px; font-size:20px; font-weight:800; border:0; border-radius:14px; background:#ff6a1f; color:#fff; box-shadow:0 4px 0 #a8420c; touch-action:manipulation; }
@@ -101,8 +110,8 @@
   <p>Battle royale rápido: pouse na ilha, pegue itens, fique dentro da zona segura e seja o último vivo.</p>
   <p><b>Celular:</b> joystick à esquerda · arraste a direita para mirar · ATIRAR (arraste sobre o botão também mira)<br>
      <b>PC:</b> WASD, mouse, clique = atirar, Espaço = pular, R = recarregar</p>
-  <p>Comece com uma pistola e ache armas melhores: ⚪ comum · 🔵 rara · 🟣 épica · 🟠 lendária. Toque em PEGAR (PC: E) para trocar de arma.</p>
-  <p>MIRAR dá zoom (a sniper usa luneta; PC: botão direito). O botão MIRA troca o estilo do crosshair (PC: C). Os números de dano aparecem sobre o alvo; amarelo = headshot.</p>
+  <p class="help2">Comece com uma pistola e ache armas melhores: ⚪ comum · 🔵 rara · 🟣 épica · 🟠 lendária. Toque em PEGAR (PC: E) para trocar de arma.</p>
+  <p class="help2">MIRAR dá zoom (a sniper usa luneta; PC: botão direito). O botão MIRA troca o estilo do crosshair (PC: C). Os números de dano aparecem sobre o alvo; amarelo = headshot.</p>
   <p>🟢 vida · 🔵 escudo · 🟡 munição</p>
   <button id="play">JOGAR</button>
 </div>
@@ -111,6 +120,7 @@
   <p id="overText"></p>
   <button id="again">JOGAR DE NOVO</button>
 </div>
+<div class="btn" id="fsbtn">⛶</div>
 <div class="screen" id="rotate"><div>📱↻ Gire o celular para o modo paisagem</div></div>
 
 <script type="module" src="game.js"></script>

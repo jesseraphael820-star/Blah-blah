@@ -787,6 +787,8 @@ async function enterFullscreen() {
 }
 function begin() { initAudio(); if (window.matchMedia('(pointer:coarse)').matches) enterFullscreen(); startGame(); }
 $('play').addEventListener('click', begin);
+function toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen?.(); else enterFullscreen(); }
+$('fsbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); toggleFullscreen(); });
 $('again').addEventListener('click', begin);
 const isTouch = window.matchMedia('(pointer:coarse)').matches;
 if (!isTouch) for (const id of ['fire', 'jump', 'reloadbtn', 'joyHint', 'adsbtn']) $(id).style.display = 'none';
