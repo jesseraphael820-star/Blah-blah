@@ -22,12 +22,19 @@ h1{margin:0 0 4px;font-size:clamp(22px,4vw,32px)}.sub{color:var(--mut);font-size
 .ctl{display:flex;gap:12px;align-items:center;margin-top:26px}
 button{background:#232844;color:var(--fg);border:0;border-radius:8px;padding:9px 16px;font-size:15px;cursor:pointer}
 button:hover{background:#2e3558}input[type=range]{flex:1;accent-color:#f2a900}
+.vids{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;margin-bottom:28px}
+.vids figure{margin:0;flex:1 1 300px}.vids figure:first-child{flex:0 1 300px}
+video{width:100%;border-radius:10px;background:#000;display:block}
+figcaption{font-size:12px;color:var(--mut);margin-top:6px}h2{font-size:18px;margin:8px 0 14px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:16px;font-size:12px;color:#aab0c8}
 .leg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .note{margin-top:14px;font-size:12px;color:var(--mut);min-height:32px}.note b{color:#f2a900;font-weight:600}
 </style></head><body><div class="wrap">
 <h1>Jogos mais vendidos de cada ano</h1>
 <div class="sub">Vendas totais aproximadas (milhões de unidades) · 1999–2027</div>
+<div class="vids"><figure><video src="jogos_1999_2027_vertical.mp4" controls playsinline preload="metadata" loop></video><figcaption>Vertical 9:16 · Reels / TikTok / Shorts</figcaption></figure>
+<figure><video src="jogos_1999_2027.mp4" controls playsinline preload="metadata" loop></video><figcaption>Horizontal 16:9 · YouTube / apresentações</figcaption></figure></div>
+<h2>Versão interativa</h2>
 <div id="stage"><div id="year">1999</div></div>
 <div class="ctl"><button id="pp">⏸ Pausar</button><input id="sl" type="range" min="1999" max="2027" step="1" value="1999" aria-label="Ano"></div>
 <div class="leg" id="leg"></div>
