@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corrida dos jogos mais vendidos ao vivo, 1999–2027</title>
+<style>
+:root{--bg:#0b0e1a;--fg:#fff;--mut:#8b92ad}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:14px 14px 28px}
+h1{margin:0;font-size:clamp(20px,4vw,30px)}.sub{color:var(--mut);font-size:13px;margin:4px 0 12px}
+canvas{width:100%;display:block;border-radius:12px;background:#0f1324}
+.ctl{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+button,select{background:#232844;color:var(--fg);border:0;border-radius:8px;padding:9px 14px;font-size:15px;cursor:pointer}
+button:hover{background:#2e3558}button.on{background:#ffb400;color:#111}
+input[type=range]{flex:1;min-width:140px;accent-color:#ffb400}
+.note{margin-top:12px;font-size:12px;color:var(--mut);line-height:1.5}.note b{color:#ffb400;font-weight:600}
+</style></head><body><div class="wrap">
+<canvas id="c" width="1000" height="620"></canvas>
+<div class="ctl">
+<button id="play" class="on">▶ Play</button><button id="music" class="on">🔊 Música</button>
+<select id="spd" aria-label="Velocidade"><option value="0.6">Lento</option><option value="1" selected>Normal</option><option value="1.8">Rápido</option></select>
+<input id="sl" type="range" min="1999.2" max="2028" step="0.01" value="1999.2" aria-label="Linha do tempo">
+</div>
+<div class="note">Só o <b>total final</b> de cada jogo vem dos dados (valores aproximados, de memória, sem fonte conferida). A <b>curva de crescimento ao longo dos anos é modelada</b> e ilustrativa, não são vendas reais por ano. Jogos de 2026–2027 são projeções. A música é gerada no navegador.</div>
+</div>
+<script>
+const G=__GAMES__;
+const COL={N:"#ff4d4d",R:"#ffb400",A:"#27c4f4",S:"#4d7cff",M:"#3ddc84",O:"#b48cff"};
+const LEG={N:"Nintendo",R:"Rockstar",A:"Activision",S:"PlayStation",M:"Xbox/Bethesda",O:"Outros"};
+const T0=1999.2,T1=2028,TOP=10,cv=document.getElementById("c"),cx=cv.getContext("2d");
+const $=id=>document.getElementById(id);
+let t=T0,playing=false,speed=1,maxD=20,last=0,leader=null;
+G.forEach(g=>{g.y=TOP+1;g.a=0;g.v=0});
+const val=(g,t)=>{if(t<g.r)return 0;if(t>=g.end)return g.L;const k=1-Math.exp(-(g.end-g.r)/g.tau);return g.L*(1-Math.exp(-(t-g.r)/g.tau))/k};
+const fmt=v=>v.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" mi";
+function fit(){const w=cv.clientWidth,d=Math.min(devicePixelRatio||1,2);cv.width=w*d;cv.height=(w<560?w*1.25:w*0.62)*d;cv.style.height=cv.height/d+"px";cx.setTransform(d,0,0,d,0,0)}
+addEventListener("resize",fit);fit();
+function draw(dt){
+  const W=cv.clientWidth,Hh=parseFloat(cv.style.height),narrow=W<560;
+  cx.fillStyle="#0f1324";cx.fillRect(0,0,W,Hh);
+  const top=narrow?64:58,bot=narrow?60:20,rowH=(Hh-top-bot)/TOP,labW=narrow?W*0.34:W*0.27,pad=10,barX=labW+pad,barW=W-barX-(narrow?62:92);
+  G.forEach(g=>g.v=val(g,t));
+  const live=G.filter(g=>g.v>0).sort((a,b)=>b.v-a.v);
+  live.forEach((g,i)=>g.rank=i);
+  const cm=live.length?live[0].v:10;maxD+=(cm-maxD)*Math.min(1,dt*2.2);
+  const lead=live[0]&&live[0].n;if(lead&&lead!==leader){if(leader&&playing)blip();leader=lead}
+  const kk=Math.min(1,dt*7);
+  G.forEach(g=>{const tr=g.v>0&&g.rank<TOP?g.rank:TOP+0.8,ta=g.v>0&&g.rank<TOP?1:0;g.y+=(tr-g.y)*kk;g.a+=(ta-g.a)*kk});
+  cx.textBaseline="middle";cx.textAlign="right";cx.fillStyle="rgba(255,255,255,.22)";cx.font=`800 ${narrow?72:110}px system-ui`;cx.fillText(Math.floor(t),W-14,Hh-(narrow?96:92));
+  [...G].filter(g=>g.a>0.02).sort((a,b)=>a.y-b.y).forEach(g=>{
+    const y=top+g.y*rowH,bh=rowH*0.74,w=Math.min(barW,Math.max(2,g.v/maxD*barW));
+    cx.globalAlpha=g.a;
+    cx.fillStyle=COL[g.p];if(g.proj)cx.globalAlpha=g.a*0.65;
+    cx.beginPath();cx.roundRect?cx.roundRect(barX,y,w,bh,[0,6,6,0]):cx.rect(barX,y,w,bh);cx.fill();
+    if(g.proj){cx.strokeStyle="rgba(0,0,0,.35)";cx.lineWidth=3;cx.save();cx.clip();for(let x=barX-bh;x<barX+w;x+=9){cx.beginPath();cx.moveTo(x,y+bh);cx.lineTo(x+bh,y);cx.stroke()}cx.restore()}
+    cx.globalAlpha=g.a;cx.fillStyle="#fff";cx.font=`700 ${narrow?11:14}px system-ui`;cx.textAlign="right";
+    cx.fillText(fit1(g.n,labW-pad,cx),labW,y+bh/2);
+    cx.textAlign="left";cx.font=`600 ${narrow?11:14}px system-ui`;cx.fillStyle="#e9ecf5";cx.fillText(fmt(g.v),barX+w+8,y+bh/2);
+    cx.globalAlpha=1;
+  });
+  cx.fillStyle="#fff";cx.textAlign="left";cx.font=`800 ${narrow?20:26}px system-ui`;cx.fillText("Os jogos mais vendidos",16,narrow?22:24);
+  cx.font=`600 ${narrow?12:14}px system-ui`;cx.fillStyle="#ffb400";cx.fillText("vendas acumuladas · 1999 → 2027",16,narrow?44:46);
+  const yr=Math.floor(t);if(yr>=2026){cx.font="600 12px system-ui";cx.fillStyle="#ffb400";cx.fillText("2026–27: projeções ilustrativas",W-16,Hh-(narrow?20:6))}
+  cx.textAlign="left";cx.font="12px system-ui";
+  if(!narrow){let x=14;Object.keys(LEG).forEach(k=>{cx.fillStyle=COL[k];cx.fillRect(x,Hh-16,10,10);cx.fillStyle="#aab0c8";cx.fillText(LEG[k],x+14,Hh-10);x+=34+cx.measureText(LEG[k]).width})}
+  else{let yy=Hh-34;Object.keys(LEG).forEach((k,i)=>{const xx=14+(i%3)*(W/3);const y2=yy+Math.floor(i/3)*16;cx.fillStyle=COL[k];cx.fillRect(xx,y2-5,10,10);cx.fillStyle="#aab0c8";cx.fillText(LEG[k],xx+14,y2)})}
+}
+function fit1(s,w,c){if(c.measureText(s).width<=w)return s;while(s.length>3&&c.measureText(s+"…").width>w)s=s.slice(0,-1);return s+"…"}
+function loop(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;
+  if(playing){t+=dt*speed*0.5;if(t>=T1){t=T1;setPlay(false)}$("sl").value=t}
+  draw(dt);requestAnimationFrame(loop)}
+function setPlay(p){playing=p;$("play").textContent=p?"⏸ Pausar":(t>=T1?"↻ Repetir":"▶ Play");if(p){if(t>=T1){t=T0;maxD=20}if(musicOn)Mu.start()}else Mu.stop()}
+$("play").onclick=()=>setPlay(!playing);
+$("spd").onchange=e=>speed=+e.target.value;
+$("sl").oninput=e=>{t=+e.target.value;G.forEach(g=>{g.y=TOP+1;g.a=0})};
+let musicOn=true;$("music").onclick=()=>{musicOn=!musicOn;$("music").classList.toggle("on",musicOn);$("music").textContent=musicOn?"🔊 Música":"🔇 Mudo";if(!musicOn)Mu.stop();else if(playing)Mu.start()};
+/* ===== Música (WebAudio, gerada na hora) ===== */
+let ac=null,master=null;
+function blip(){if(!ac||!musicOn)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type="square";o.frequency.setValueAtTime(880,n);o.frequency.exponentialRampToValueAtTime(1760,n+0.12);g.gain.setValueAtTime(0.12,n);g.gain.exponentialRampToValueAtTime(0.001,n+0.2);o.connect(g).connect(master);o.start(n);o.stop(n+0.22)}
+const Mu=(()=>{
+  const BPM=124,step=60/BPM/2;let timer=null,next=0,i=0,noise=null;
+  const f=m=>440*Math.pow(2,(m-69)/12);
+  const prog=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],bassR=[45,41,36,43],mel=[0,2,4,2,5,4,2,0,4,5,7,5,4,2,4,-1];
+  const scale=[69,72,74,76,79,81,84,88]; // A menor pentatônica
+  function tone(type,fr,when,dur,vol){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=fr;g.gain.setValueAtTime(vol,when);g.gain.exponentialRampToValueAtTime(0.0008,when+dur);o.connect(g).connect(master);o.start(when);o.stop(when+dur+0.02)}
+  function kick(w){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,w);o.frequency.exponentialRampToValueAtTime(40,w+0.12);g.gain.setValueAtTime(0.5,w);g.gain.exponentialRampToValueAtTime(0.001,w+0.16);o.connect(g).connect(master);o.start(w);o.stop(w+0.2)}
+  function hat(w,v){const s=ac.createBufferSource();s.buffer=noise;const fl=ac.createBiquadFilter();fl.type="highpass";fl.frequency.value=7000;const g=ac.createGain();g.gain.setValueAtTime(v,w);g.gain.exponentialRampToValueAtTime(0.001,w+0.05);s.connect(fl).connect(g).connect(master);s.start(w);s.stop(w+0.06)}
+  function snare(w){const s=ac.createBufferSource();s.buffer=noise;const fl=ac.createBiquadFilter();fl.type="bandpass";fl.frequency.value=1800;const g=ac.createGain();g.gain.setValueAtTime(0.25,w);g.gain.exponentialRampToValueAtTime(0.001,w+0.12);s.connect(fl).connect(g).connect(master);s.start(w);s.stop(w+0.14)}
+  function sched(){while(next<ac.currentTime+0.25){const bar=Math.floor(i/8)%4,s=i%8,ch=prog[bar],w=next;
+    tone("triangle",f(ch[s%3]+12),w,step*0.9,0.16);                    // arpejo
+    if(s%2===0)tone("sawtooth",f(bassR[bar]),w,step*1.8,0.13);        // baixo
+    if(s===0||s===4)kick(w);if(s===2||s===6)snare(w);hat(w+step/2,0.07);if(s%2===0)hat(w,0.05);
+    const m=mel[i%16];if(m>=0&&Math.floor(i/16)%2===1)tone("square",f(scale[m%8]),w,step*1.5,0.07); // melodia
+    next+=step;i++}}
+  return{start(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0.5;const c=ac.createDynamicsCompressor();master.connect(c).connect(ac.destination);
+      noise=ac.createBuffer(1,ac.sampleRate*0.3,ac.sampleRate);const d=noise.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1}
+    ac.resume();if(timer)return;next=ac.currentTime+0.05;timer=setInterval(sched,60)},
+    stop(){clearInterval(timer);timer=null;if(ac)ac.suspend().catch(()=>{})}}
+})();
+requestAnimationFrame(loop);
+</script></body></html>
