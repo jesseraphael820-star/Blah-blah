@@ -4,6 +4,12 @@
 #include <imgui_impl_dx11.h>
 #include <dwmapi.h>
 
+// imgui_impl_win32.h intentionally omits this declaration (#if 0'd out, to avoid
+// forcing <windows.h> on callers that don't need it) — every app using the win32
+// backend copies it in verbatim, per that header's own comment.
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam,
+                                                               LPARAM lParam);
+
 namespace cs2::overlay {
 
 namespace {
@@ -11,7 +17,7 @@ namespace {
 HWND g_target = nullptr;
 
 LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-    if (::ImGui_ImplWin32_WndProcHandler(hwnd, msg, wp, lp)) return true;
+    if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wp, lp)) return true;
     if (msg == WM_DESTROY) { PostQuitMessage(0); return 0; }
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
