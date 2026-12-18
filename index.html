@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CipherForge — JavaScript Obfuscator</title>
+<meta name="description" content="Obfuscador de JavaScript client-side com criptografia de strings, array rotativo auto-restaurável, self-defending e proteção anti-deobfuscação.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="brand"><span class="mark">C</span> Cipher<b>Forge</b></div>
+  <div class="nav-links">
+    <a href="#studio">Obfuscator</a>
+    <a href="#matrix">Defense Matrix</a>
+    <a href="#how">Camadas</a>
+  </div>
+  <div class="nav-right">
+    <span class="badge-ver">v1.0 · 100% client-side</span>
+    <a class="btn-discord" href="https://discord.gg/ojailbreaks" target="_blank" rel="noopener">Discord</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <h1>Proteja seu código com <span class="grad">obfuscação de camadas</span></h1>
+  <p>
+    Transforma seu JavaScript num artefato que resiste a beautifiers, extratores de string-array
+    baseados em AST e inspeção em runtime. Tudo roda no seu navegador — seu código nunca sai da aba.
+  </p>
+  <div class="tags">
+    <span class="tag">RC4 + base64</span>
+    <span class="tag">array rotativo auto-restaurável</span>
+    <span class="tag">self-defending</span>
+    <span class="tag">debug protection</span>
+    <span class="tag">domain lock</span>
+    <span class="tag">member → bracket</span>
+  </div>
+</header>
+
+<main class="wrap" id="studio">
+  <div class="studio">
+
+    <!-- controls -->
+    <aside class="controls">
+      <h3>Preset</h3>
+      <div class="presets" id="presets">
+        <button class="preset" data-preset="light">Light</button>
+        <button class="preset active" data-preset="balanced">Balanced</button>
+        <button class="preset" data-preset="aggressive">Aggressive</button>
+        <button class="preset" data-preset="maximum">Maximum</button>
+      </div>
+
+      <h3>Camadas</h3>
+      <div class="opt">
+        <div class="sw"><input type="checkbox" id="strings" checked><span class="track"></span></div>
+        <label for="strings"><div class="name">String encryption</div><div class="desc">RC4 + base64 num array global</div></label>
+      </div>
+      <div class="opt">
+        <div class="sw"><input type="checkbox" id="rotate" checked><span class="track"></span></div>
+        <label for="rotate"><div class="name">Array rotativo</div><div class="desc">auto-restaura em runtime via checksum</div></label>
+      </div>
+      <div class="opt">
+        <div class="sw"><input type="checkbox" id="members" checked><span class="track"></span></div>
+        <label for="members"><div class="name">Member → bracket</div><div class="desc"><code>a.b</code> → <code>a[dec(..)]</code></div></label>
+      </div>
+      <div class="opt">
+        <div class="sw"><input type="checkbox" id="numbers" checked><span class="track"></span></div>
+        <label for="numbers"><div class="name">Números → hex</div><div class="desc">inteiros viram <code>0x..</code></div></label>
+      </div>
+      <div class="opt">
+        <div class="sw"><input type="checkbox" id="selfDefend" checked><span class="track"></span></div>
+        <label for="selfDefend"><div class="name">Self-defending</div><div class="desc">trava com regex catastrófica se beautificado</div></label>
+      </div>
+      <div class="opt">
+        <div class="sw"><input type="checkbox" id="deadCode" checked><span class="track"></span></div>
+        <label for="deadCode"><div class="name">Dead code</div><div class="desc">ruído e opaque predicates</div></label>
+      </div>
+      <div class="opt">
+        <div class="sw"><input type="checkbox" id="debugProtect"><span class="track"></span></div>
+        <label for="debugProtect"><div class="name">Debug protection <span class="hot">devtools</span></div><div class="desc">loop de <code>debugger</code></div></label>
+      </div>
+      <div class="opt">
+        <div class="sw"><input type="checkbox" id="consoleDisable"><span class="track"></span></div>
+        <label for="consoleDisable"><div class="name">Disable console</div><div class="desc">sobrescreve <code>console.*</code></div></label>
+      </div>
+
+      <div class="domain-field">
+        <h3 style="margin-bottom:0">Domain lock</h3>
+        <input type="text" id="domainLock" placeholder="ex.: meusite.com, app.meusite.com" autocomplete="off" spellcheck="false">
+        <div class="desc" style="font-size:12px;color:var(--faint);margin-top:6px">Vazio = sem trava. Fora do domínio, a execução para.</div>
+      </div>
+    </aside>
+
+    <!-- editors -->
+    <section class="editors">
+      <div class="pane">
+        <div class="pane-head">
+          <span class="dot" style="background:#f87171"></span>
+          <span class="dot" style="background:#fbbf24"></span>
+          <span class="dot" style="background:#34d399"></span>
+          <span class="ti">input.js</span>
+          <div class="right">
+            <button class="mini" id="btn-sample">Exemplo</button>
+            <button class="mini" id="btn-clear">Limpar</button>
+          </div>
+        </div>
+        <textarea class="code" id="input" spellcheck="false" placeholder="// Cole seu JavaScript aqui…"></textarea>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-run" id="btn-run">Obfuscar →</button>
+        <div class="stats" id="stats">
+          <div class="stat"><div class="v" id="st-in">0</div><div class="l">bytes in</div></div>
+          <div class="stat"><div class="v" id="st-out">0</div><div class="l">bytes out</div></div>
+          <div class="stat"><div class="v" id="st-str">0</div><div class="l">strings</div></div>
+          <div class="stat"><div class="v good" id="st-ratio">—</div><div class="l">overhead</div></div>
+        </div>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <span class="dot" style="background:#2dd4bf"></span>
+          <span class="ti">output.obf.js</span>
+          <div class="right">
+            <button class="mini" id="btn-copy" disabled>Copiar</button>
+            <button class="mini" id="btn-download" disabled>Download</button>
+          </div>
+        </div>
+        <textarea class="code" id="output" spellcheck="false" readonly placeholder="// O resultado aparece aqui…"></textarea>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- defense matrix -->
+<section class="section" id="matrix">
+  <h2>Defense Matrix</h2>
+  <p class="sub">Como cada técnica de deobfuscação funciona, e qual camada do CipherForge a enfrenta. Honesto: isto eleva o custo da análise — não torna a engenharia reversa impossível.</p>
+  <table class="matrix">
+    <thead>
+      <tr><th>Ataque de deobfuscação</th><th>Como funciona</th><th>Resposta do CipherForge</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Beautifiers / formatters<div class="tool">js-beautify · prettier</div></td>
+        <td class="counter">Reindentam o código para o analista ler fluxo e nomes com conforto.</td>
+        <td class="counter">Saída minificada em linha única + camada <code>self-defending</code>: uma regex de backtracking catastrófico detecta a reformatação e congela a thread.</td>
+      </tr>
+      <tr>
+        <td>Extratores de string-array<div class="tool">webcrack · synchrony · obfuscator-io-deobfuscator</div></td>
+        <td class="counter">Localizam o array global de strings e o decoder, avaliam estaticamente e substituem cada <code>dec(i)</code> pelo literal.</td>
+        <td class="counter">Strings são <code>RC4</code>-cifradas (não base64 puro), e o array é emitido <em>rotacionado</em>. Um IIFE auto-restaurável só realinha em runtime quando um checksum bate — leitura estática pega lixo.</td>
+      </tr>
+      <tr>
+        <td>Extração estática por regex<div class="tool">grep · scripts caseiros</div></td>
+        <td class="counter">Varrem o arquivo atrás de literais de string e endpoints em texto claro.</td>
+        <td class="counter">Nenhum literal sobra no corpo: tudo vira índice <code>0x..</code> para o array cifrado. Acesso a membros também (<code>obj.api</code> → <code>obj[dec(..)]</code>).</td>
+      </tr>
+      <tr>
+        <td>DevTools / stepping<div class="tool">Chrome DevTools · node --inspect</div></td>
+        <td class="counter">Pausam a execução e inspecionam o estado passo a passo.</td>
+        <td class="counter"><code>Debug protection</code>: loop de <code>debugger</code> via <code>Function</code> constructor dispara repetidamente quando o inspector está aberto. Opcional.</td>
+      </tr>
+      <tr>
+        <td>Tracing por log<div class="tool">console.log injetado</div></td>
+        <td class="counter">Instrumentam o código com logs para seguir valores em tempo real.</td>
+        <td class="counter"><code>Disable console</code> sobrescreve os métodos de <code>console</code> com no-ops. Opcional.</td>
+      </tr>
+      <tr>
+        <td>Execução fora do alvo<div class="tool">cópia em outro host</div></td>
+        <td class="counter">Rodam o bundle roubado em outro domínio para estudar em ambiente controlado.</td>
+        <td class="counter"><code>Domain lock</code> compara <code>location.hostname</code> com a allowlist e aborta (redirect + throw) fora dela.</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <b>Nota honesta.</b> Obfuscação é defesa em profundidade, não criptografia. Qualquer código que roda no cliente pode, em último caso, ser recuperado por um analista determinado com o ambiente de execução em mãos — a chave RC4 viaja junto do bundle, por necessidade. O objetivo é tornar a extração cara e demorada o bastante para não valer a pena. Para segredos de verdade, mantenha-os no servidor.
+  </div>
+</section>
+
+<!-- how -->
+<section class="section" id="how">
+  <h2>As camadas, por dentro</h2>
+  <p class="sub">A pipeline é lexer-based: um tokenizador real de JS separa strings, comentários, regex e templates antes de qualquer transformação — por isso não corrompe código válido.</p>
+  <div class="cards">
+    <div class="card"><div class="ic">🔐</div><h4>String array cifrado</h4><p>Cada literal é RC4-cifrado, base64-encodado e guardado num array. O corpo só referencia índices. UTF-8 preservado.</p></div>
+    <div class="card"><div class="ic">🔄</div><h4>Rotação auto-restaurável</h4><p>O array nasce rotacionado. Um laço push/shift gira até um hash de duas entradas bater — a ordem real só existe em runtime.</p></div>
+    <div class="card"><div class="ic">🛡️</div><h4>Self-defending</h4><p>O decoder se auto-verifica com <code>search('(((.+)+)+)+$')</code>: inofensivo minificado, catastrófico se beautificado.</p></div>
+    <div class="card"><div class="ic">🐞</div><h4>Debug protection</h4><p>Loop de <code>debugger</code> via constructor. No-op com devtools fechado, incômodo quando aberto.</p></div>
+    <div class="card"><div class="ic">🧩</div><h4>Member → bracket</h4><p><code>obj.method</code> vira <code>obj[dec(i)]</code>, puxando nomes de propriedade para dentro do array cifrado.</p></div>
+    <div class="card"><div class="ic">📍</div><h4>Domain lock</h4><p>Amarra a execução a uma allowlist de hostnames. Fora dela, o bundle se recusa a rodar.</p></div>
+  </div>
+</section>
+
+<footer>
+  CipherForge · obfuscador client-side · nada é enviado a servidores ·
+  <a href="https://discord.gg/ojailbreaks" target="_blank" rel="noopener">discord.gg/ojailbreaks</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
