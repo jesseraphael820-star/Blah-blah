@@ -103,9 +103,15 @@
     }
   }
 
-  function download() {
+  async function download() {
     var out = $('output').value;
     if (!out) return;
+    // Hosted-artifact path: the sandbox only saves files through the downloads capability.
+    try {
+      var dl = (window.claude && window.claude.use) ? await window.claude.use('downloads') : null;
+      if (dl) { await dl.save({ filename: 'output.obf.js', data: out }); toast('Baixado: output.obf.js'); return; }
+    } catch (e) { toast('Download cancelado.', true); return; }
+    // Standalone/repo path: direct blob download.
     var blob = new Blob([out], { type: 'text/javascript' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');

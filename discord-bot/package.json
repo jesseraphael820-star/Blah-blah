@@ -1,0 +1,16 @@
+{
+  "name": "cipherforge-bot",
+  "version": "1.0.0",
+  "description": "Discord bot que obfusca JavaScript (motor CipherForge).",
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3"
+  }
+}
