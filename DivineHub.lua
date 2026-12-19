@@ -513,7 +513,6 @@ end
 -- body (hidden while minimized)
 local body = frame(win, UDim2.new(1, 0, 1, -TITLE_H), UDim2.fromOffset(0, TITLE_H), COL.bg)
 body.BackgroundTransparency = 1
-body.ClipsDescendants = true
 
 local minimized = false
 local function setMinimized(v)
@@ -550,7 +549,6 @@ sidePad.Parent = side
 
 local content = frame(body, UDim2.new(1, -108, 1, -34), UDim2.fromOffset(100, 6), COL.bg)
 content.BackgroundTransparency = 1
-content.ClipsDescendants = true
 
 local footer = frame(body, UDim2.new(1, -108, 0, 20), UDim2.new(0, 100, 1, -24), COL.side)
 corner(footer, 6)
@@ -826,6 +824,26 @@ local function addButton(page, str, fn, danger)
 	track(b.MouseButton1Click:Connect(function() pcall(fn) end))
 end
 
+-- every builder is guarded: one bad property can never take the whole body down
+local uiErrors = 0
+local function guard(label, fn, fallback)
+	return function(...)
+		local ok, res = pcall(fn, ...)
+		if ok then return res end
+		uiErrors = uiErrors + 1
+		warn("[DivineHub] ui " .. label .. " failed: " .. tostring(res))
+		return fallback and fallback() or nil
+	end
+end
+newTab = guard("newTab", newTab, function() return Instance.new("Frame") end)
+selectTab = guard("selectTab", selectTab)
+addSection = guard("section", addSection)
+addToggle = guard("toggle", addToggle)
+addSlider = guard("slider", addSlider)
+addNumber = guard("number", addNumber)
+addText = guard("text", addText)
+addButton = guard("button", addButton)
+
 -- MAIN ---------------------------------------------------------------
 local pMain = newTab("MAIN")
 addSection(pMain, "Farm")
@@ -930,6 +948,8 @@ track(closeBtn.MouseButton1Click:Connect(unload))
 if getgenv then getgenv().DivineHubUnload = unload end
 
 selectTab("MAIN")
+local tabCount = 0
+for _ in pairs(pages) do tabCount = tabCount + 1 end
 
 -- startup report: which remotes resolved on this build
 local missing, total, found = {}, 0, 0
@@ -938,10 +958,13 @@ for key in pairs(REMOTES) do
 	if getRemote(key) then found = found + 1 else missing[#missing + 1] = key end
 end
 footRight.Text = string.format("remotes %d/%d", found, total)
-if found < total then footRight.TextColor3 = Color3.fromRGB(255, 190, 90) end
+if uiErrors > 0 then
+	footRight.Text = string.format("ui errors %d (see console)", uiErrors)
+end
+if found < total or uiErrors > 0 then footRight.TextColor3 = Color3.fromRGB(255, 190, 90) end
 if #missing > 0 then
 	warn("[DivineHub] remotes not found on this build, features gated: " .. table.concat(missing, ", "))
 end
 if not firetouchinterest then warn("[DivineHub] firetouchinterest missing: auto collect gated") end
 if not fireproximityprompt then warn("[DivineHub] fireproximityprompt missing: auto steal gated") end
-print("[DivineHub] loaded. RightShift toggles the window.")
+print(string.format("[DivineHub] loaded: %d tabs, %d ui errors. RightShift toggles the window.", tabCount, uiErrors))
