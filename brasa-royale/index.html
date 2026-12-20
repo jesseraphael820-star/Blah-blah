@@ -111,6 +111,8 @@ select{background:#2b1218;color:var(--ink);border:1px solid rgba(255,255,255,.2)
 #scope:after{height:64vmin;width:2px;transform:translate(-50%,-50%)}
 .dn{position:absolute;font-family:"Russo One";font-size:18px;color:#fff;text-shadow:0 2px 2px #000;pointer-events:none;transition:transform .7s ease-out,opacity .7s}
 .dn.hs{color:#ffd23f}
+#fsHud{position:absolute;left:14px;top:96px;pointer-events:auto!important;background:var(--panel);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:8px 12px;font:800 13px "Exo 2";min-height:40px}
+#note{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel);border:1px solid rgba(255,255,255,.2);padding:10px 16px;border-radius:10px;max-width:90vw;text-align:center;z-index:9;pointer-events:none;transition:opacity .3s}
 #bigmap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86vmin,640px);height:min(86vmin,640px);border-radius:14px;border:2px solid rgba(255,255,255,.3)}
 
 /* ---------- OVERLAYS ---------- */
@@ -152,6 +154,7 @@ select{background:#2b1218;color:var(--ink);border:1px solid rgba(255,255,255,.2)
     <div id="spacer"></div>
     <label class="chip" for="nameIn">Nome <input id="nameIn" maxlength="14" autocomplete="off"></label>
     <div class="chip"><span class="coin"></span><b id="coins">0</b></div>
+    <button class="chip fsBtn" id="fsMenu">Tela cheia</button>
   </div>
   <div id="leftcol">
     <button class="big" id="playBtn">JOGAR<small>Solo · Ilha Brasa · <span id="botsLbl">30</span> jogadores</small></button>
@@ -189,6 +192,7 @@ select{background:#2b1218;color:var(--ink);border:1px solid rgba(255,255,255,.2)
         <span><span class="kbd">F</span></span><span>Pegar arma quando os slots estão cheios</span>
         <span><span class="kbd">H</span></span><span>Usar kit médico</span>
         <span><span class="kbd">M</span></span><span>Mapa completo</span>
+        <span><span class="kbd">O</span></span><span>Tela cheia</span>
         <span><span class="kbd">Esc</span></span><span>Pausar</span>
       </div>
       <p style="font-size:14px;opacity:.8">No celular aparecem joystick e botões na tela.</p>
@@ -206,6 +210,7 @@ select{background:#2b1218;color:var(--ink);border:1px solid rgba(255,255,255,.2)
 <div id="hud" class="layer hide">
   <div id="tl"><div class="hb">VIVOS<b id="alive">0</b></div><div class="hb">ABATES<b id="kills">0</b></div></div>
   <div id="zoneInfo"></div>
+  <button id="fsHud" class="fsBtn">Tela cheia [O]</button>
   <div id="compass"><div id="cstrip"></div><div id="cmark"></div></div>
   <div id="mmWrap"><canvas id="mm" width="360" height="360"></canvas><div id="locName"></div></div>
   <div id="feed"></div>
@@ -239,11 +244,13 @@ select{background:#2b1218;color:var(--ink);border:1px solid rgba(255,255,255,.2)
   <button class="tb" id="tSwap" style="right:190px;bottom:30px">TROCAR</button>
   <button class="tb" id="tPick" style="right:220px;bottom:230px">PEGAR</button>
   <button class="tb" id="tMap" style="right:210px;top:20px">MAPA</button>
+  <button class="tb fsBtn" id="tFs" style="left:14px;top:100px;width:auto;height:44px;border-radius:10px;padding:0 12px">Tela cheia</button>
 </div>
 
 <div id="pause" class="layer ov hide">
   <div class="card"><h1>PAUSADO</h1><p>Clique em continuar para voltar ao jogo.</p>
     <button class="big" id="resumeBtn">CONTINUAR</button>
+    <button class="mbtn fsBtn" id="fsPause">Tela cheia</button>
     <button class="mbtn" id="quitBtn">Sair da partida</button></div>
 </div>
 
@@ -260,6 +267,7 @@ select{background:#2b1218;color:var(--ink);border:1px solid rgba(255,255,255,.2)
   </div>
 </div>
 
+<div id="note" style="opacity:0"></div>
 <div id="fatal" class="layer ov hide"><div class="card"><h1>Ops</h1><p id="fatalMsg"></p></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -2303,6 +2311,33 @@ function toMenu() {
 }
 
 /* =========================================================
+   FULLSCREEN
+   ========================================================= */
+let fsT = 0;
+function note(t) { const n = $('note'); n.textContent = t; n.style.opacity = 1; clearTimeout(n._t); n._t = setTimeout(() => n.style.opacity = 0, 3500); }
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function fsFail() { note('O navegador bloqueou a tela cheia aqui. Abra o jogo em uma aba própria (no iPhone, use Compartilhar > Adicionar à Tela de Início).'); }
+function toggleFullscreen() {
+  fsT = performance.now();
+  const d = document, el = d.documentElement;
+  try {
+    if (fsEl()) { const ex = d.exitFullscreen || d.webkitExitFullscreen; if (ex) ex.call(d); return; }
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) { fsFail(); return; }
+    const r = req.call(el, { navigationUI: 'hide' });
+    if (r && r.then) r.then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(fsFail);
+  } catch (e) { fsFail(); }
+}
+function syncFsLabels() {
+  const on = !!fsEl();
+  for (const b of document.querySelectorAll('.fsBtn')) b.textContent = (on ? 'Sair da tela cheia' : 'Tela cheia') + (b.id === 'fsHud' && !isTouch ? ' [O]' : '');
+  resize();
+}
+document.addEventListener('fullscreenchange', syncFsLabels);
+document.addEventListener('webkitfullscreenchange', syncFsLabels);
+for (const id of ['fsMenu', 'fsHud', 'fsPause', 'tFs']) $(id).addEventListener('click', e => { e.stopPropagation(); toggleFullscreen(); });
+
+/* =========================================================
    INPUT
    ========================================================= */
 const isTouch = ('ontouchstart' in window) && (navigator.maxTouchPoints > 0) && matchMedia('(pointer: coarse)').matches;
@@ -2310,7 +2345,7 @@ const touch = { mx: 0, my: 0, fire: false, jump: false, pick: false, sprint: fal
 function lockPointer() { if (isTouch) return; try { const r = canvas.requestPointerLock && canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
 const inGame = () => (S.mode === 'plane') && !S.paused;
 document.addEventListener('pointerlockchange', () => {
-  if (!document.pointerLockElement && inGame()) { S.paused = true; showLayer('pause'); mouseDown = false; }
+  if (!document.pointerLockElement && inGame() && performance.now() - fsT > 1500) { S.paused = true; showLayer('pause'); mouseDown = false; }
 });
 canvas.addEventListener('mousedown', e => {
   if (!inGame()) return;
@@ -2346,6 +2381,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Digit1') switchWeapon(0);
   if (e.code === 'Digit2') switchWeapon(1);
   if (e.code === 'KeyM') $('bigmap').classList.toggle('hide');
+  if (e.code === 'KeyO') toggleFullscreen();
   if (e.code === 'KeyP') { S.paused = true; showLayer('pause'); if (document.pointerLockElement) document.exitPointerLock(); }
   if (e.code === 'Tab') { e.preventDefault(); specIdx++; }
 });
@@ -2354,6 +2390,7 @@ window.addEventListener('blur', () => { for (const k in K) if (k !== 'crouchTogg
 
 // touch controls
 if (isTouch) {
+  $('fsHud').classList.add('hide');
   const joy = $('joy'), knob = $('knob'); let joyId = null, joyO = null, lookId = null, lookL = null;
   const tstart = e => {
     for (const t of e.changedTouches) {
