@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data: blob:">
+<title>Divine AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div><div class="bg-aura" aria-hidden="true"></div>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <span class="brand"><span class="brand-icon" data-logo></span><span class="brand-name">Divine <span>AI</span></span></span>
+      <button class="icon-btn" id="closeSidebar" aria-label="Fechar menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <button class="new-chat" id="newChat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nova conversa</button>
+    <div><div class="side-label">Conversas</div><ul class="history" id="history"></ul></div>
+    <div><div class="side-label">Provedores</div><ul class="providers-mini" id="providersMini"></ul></div>
+    <div class="sidebar-bottom"><button class="new-chat" id="openSettings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Configurações</button></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="openSidebar" aria-label="Abrir menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button class="model-pill" id="modelPill"><span class="pill-icon" id="pillIcon"></span><span class="pill-name" id="pillName"></span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="pc-chip" id="pcChip"><i></i>PC</button>
+    </header>
+    <section class="chat" id="chat">
+      <div class="welcome" id="welcome">
+        <div class="hero-logo"><span class="hero-icon" data-logo></span></div>
+        <h1><span class="divine-glow">Divine AI</span></h1>
+        <p class="lead" id="lead"></p>
+        <div class="suggestions" id="suggestions" style="margin-top:28px"></div>
+      </div>
+      <div class="messages" id="messages"></div>
+    </section>
+    <footer class="composer-wrap">
+      <form class="composer" id="composer">
+        <textarea id="input" rows="1" aria-label="Mensagem" autocomplete="off"></textarea>
+        <div class="composer-actions"><div class="composer-model" id="composerModel"></div>
+          <button type="submit" class="send" id="send" aria-label="Enviar"></button></div>
+      </form>
+    </footer>
+  </main>
+</div>
+
+<div class="modal" id="modelModal" role="dialog" aria-modal="true" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-panel">
+    <div class="modal-head"><h2>Escolher modelo</h2><button class="icon-btn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="modelSearch" type="text" placeholder="Buscar modelos..." autocomplete="off"></div>
+    <div class="tabs" id="providerTabs"></div><div class="model-list" id="modelList"></div>
+  </div>
+</div>
+
+<div class="modal" id="setModal" role="dialog" aria-modal="true" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-panel">
+    <div class="modal-head"><h2>Configurações</h2><button class="icon-btn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="set-body">
+      <h3>Foto da Divine</h3>
+      <div class="row"><button class="btn" id="pickPhoto">Escolher foto</button><button class="btn" id="clearPhoto">Usar ícone padrão</button></div>
+      <input type="file" id="photo" accept="image/*" hidden>
+
+      <h3>Chave da IA</h3>
+      <p>As respostas vêm de uma API, que precisa de uma chave sua. A chave fica só neste celular. Uma basta: a do OpenRouter libera todos os provedores.</p>
+      <div id="keys"></div>
+      <label class="field"><span>Cérebro da Divine AI 1.0: provedor</span><select id="baseUp"></select></label>
+      <label class="field"><span>Modelo desse provedor</span><input id="baseModel" list="baseList" autocapitalize="off" autocomplete="off" spellcheck="false"><datalist id="baseList"></datalist></label>
+      <div class="row"><button class="btn" id="testKey">Testar chave e listar modelos</button></div>
+      <div class="result" id="keyResult" role="status"></div>
+
+      <h3>Meu PC</h3>
+      <p>Abra o <b>iniciar.bat</b> no computador e copie o endereço e o código que aparecem lá. Celular e PC precisam estar no mesmo Wi-Fi.</p>
+      <label class="field"><span>Endereço</span><input id="pcHost" placeholder="192.168.0.10:8765" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+      <label class="field"><span>Código</span><input id="pcCode" placeholder="XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <div class="row"><button class="btn primary" id="testPc">Conectar</button><button class="btn" id="offPc">Desconectar</button></div>
+      <div class="result" id="pcResult" role="status"></div>
+      <label class="switch"><input type="checkbox" id="auto"> Acesso total sem perguntar</label>
+      <p>Desligado: a IA pede seu OK antes de rodar comando, salvar arquivo, abrir algo ou mexer no mouse e teclado. Ligado: ela faz tudo direto, inclusive apagar coisas se entender errado. O que ela lê no PC (arquivos e tela) vai para o provedor da IA escolhida.</p>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="icons.js"></script><script src="models.js"></script><script src="agent.js"></script><script src="app.js"></script>
+</body>
+</html>
