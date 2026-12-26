@@ -248,7 +248,8 @@ def main():
     url = "http://127.0.0.1:%d/#%s" % (PORT, Handler.token)
     exe = browser()
     args = [exe, "--app=" + url, "--user-data-dir=" + str(DATA / "perfil"), "--window-size=1100,800",
-            "--no-first-run", "--no-default-browser-check", "--disable-background-mode"]
+            "--no-first-run", "--no-default-browser-check", "--disable-background-mode",
+            "--disable-extensions"]  # extensão alheia não pode ler a chave nem a conversa
     try:
         server = pc.Server(("127.0.0.1", PORT), Handler)
     except OSError:
