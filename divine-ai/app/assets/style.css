@@ -365,3 +365,11 @@ body { -webkit-tap-highlight-color: transparent; }
 .search { height: 46px; }
 .tab { min-height: 38px; flex-shrink: 0; }
 .suggestions button { text-align: left; align-items: flex-start; }
+.tab-icon, .group-icon { display: block; flex-shrink: 0; width: 18px; height: 18px; border-radius: 5px; overflow: hidden; }
+.pill-icon, .mbadge-icon, .mc-icon, .pm-icon { overflow: hidden; }
+.pill-icon .photo, .mbadge-icon .photo, .mc-icon .photo { border-radius: 0; }
+.pm-icon .photo { border-radius: 5px; }
+.brand-icon, .hero-logo { display: block; }
+.hero-logo { margin-left: auto; margin-right: auto; }
+[hidden] { display: none !important; }
+@media (min-width: 901px) { #openSidebar, #closeSidebar { display: none; } }

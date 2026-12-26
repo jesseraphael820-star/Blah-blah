@@ -69,7 +69,7 @@ let script = [], reqs = [];
   await p.waitForSelector(".send:not(.stop)");
   // recarregar mantém conversa; PC fechado dá erro claro
   await p.reload(); await p.click("#openSidebar"); await sleep(300); await p.click("#history li .h-title"); assert.strictEqual(await p.locator(".msg.user").count(), 4);
-  agent.kill(); await sleep(300); await p.fill("#input", "oi"); await p.click("#send"); await p.waitForSelector(".msg-error"); assert.match(await p.textContent(".msg-error"), /iniciar\.bat/);
+  agent.kill(); await sleep(300); await p.fill("#input", "oi"); await p.click("#send"); await p.waitForSelector(".msg-error"); assert.match(await p.textContent(".msg-error"), /Acesso pelo celular/);
   await p.click("#modelPill"); await sleep(300); await p.screenshot({ path: OUT + "/6-modelos.png" }); assert(await p.evaluate(() => document.querySelector("#modelModal .modal-panel").getBoundingClientRect().right <= innerWidth));
   assert.deepStrictEqual(errs, []); console.log("app ok"); xt.kill(); await b.close(); process.exit(0);
 })().catch((e) => { console.error(e, "\nLOG:", log.slice(-1500)); agent.kill(); process.exit(1); });

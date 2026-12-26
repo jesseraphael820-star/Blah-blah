@@ -10,6 +10,8 @@
     set(k, v) { try { localStorage.setItem("divine." + k, JSON.stringify(v)); return true; } catch { return false; } },
   };
   const cfg = Object.assign({ keys: {}, baseUp: "", baseModels: {}, host: "", code: "", pcOn: false, auto: false }, store.get("cfg", {}));
+  const LOCAL = !!window.Android.local; // versão de Windows: controla o próprio PC
+  if (LOCAL) { cfg.pcOn = true; $("#pcRemote").hidden = true; }
   const saveCfg = () => store.set("cfg", cfg);
   const st = { model: find(store.get("model", "divine-1.0")), chats: store.get("chats", []), id: null, tab: "all", ctl: null, pcInfo: null };
   const ARROW = '<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>', STOP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
@@ -32,7 +34,7 @@
   function logos() {
     const photo = store.get("photo", "");
     $$("[data-logo]").forEach((e) => { e.innerHTML = photo ? `<img class="photo" src="${esc(photo)}" alt="">` : Icons.get("divine"); });
-    $(".hero-logo").classList.toggle("has-photo", !!photo);
+    $(".hero-logo").classList.add("has-photo");
   }
   const nameOf = (m) => (m.provider.id === "divine" ? '<span class="divine-glow">Divine AI</span> <span class="ver">1.0</span>' : esc(m.name));
   const badge = (m) => `<span class="mbadge sm ${m.provider.id === "divine" ? "is-divine" : ""}"><span class="mbadge-icon">${Icons.get(m.provider.icon)}</span><span>${nameOf(m)}</span></span>`;
@@ -46,7 +48,7 @@
   }
   function renderPc() {
     $("#pcChip").className = "pc-chip" + (cfg.pcOn ? " on" : "") + (cfg.auto ? " auto" : "");
-    $("#pcChip").lastChild.textContent = cfg.pcOn ? (cfg.auto ? "PC · total" : "PC ligado") : "Conectar PC";
+    $("#pcChip").lastChild.textContent = cfg.pcOn ? (cfg.auto ? "Acesso total" : LOCAL ? "Este PC" : "PC ligado") : "Conectar PC";
     $("#input").placeholder = cfg.pcOn ? "Peça algo no seu PC..." : "Pergunte qualquer coisa...";
     $("#lead").textContent = !firstUp() ? "Coloque sua chave de IA nas Configurações para começar." : cfg.pcOn ? "Conectada ao seu PC. O que eu faço?" : "Converse à vontade ou conecte seu PC.";
     const sg = cfg.pcOn
@@ -111,7 +113,7 @@
     bottom();
     return {
       approve: () => new Promise((res) => {
-        d.open = true; label.textContent = "aguardando você";
+        d.open = true; label.textContent = "aguardando você"; window.Android.showWindow?.();
         const a = document.createElement("div");
         a.className = "ask"; a.innerHTML = '<button class="btn">Negar</button><button class="btn primary">Permitir</button>';
         const end = (v) => { a.remove(); ctl.deny = null; label.textContent = "fazendo..."; d.open = false; res(v); };
@@ -149,7 +151,7 @@
       const conn = cfg.pcOn ? { host: cfg.host, code: cfg.code } : null;
       if (conn) {
         const i = await A.pc(conn, "info", {}, (id) => { ctl.cancelId = id; });
-        if (i.error) throw new Error(i.error + ". Veja se o iniciar.bat está aberto no PC, ou desconecte o PC para só conversar.");
+        if (i.error) throw new Error(i.error + `. ${LOCAL ? "Feche e abra a Divine AI de novo." : "Veja se o Acesso pelo celular está aberto no PC, ou desconecte o PC para só conversar."}`);
         st.pcInfo = i.text;
       }
       if (!ctl.aborted) await A.run({ route: rt, wire: chat.wire, conn, pcInfo: st.pcInfo, auto: () => cfg.auto, ctl, ui: { text: (t) => { said.push(t); put(markdown(t), "say"); }, step: (t, a) => stepCard(body, ctl, t, a) } });
@@ -160,7 +162,7 @@
     if (chat.wire[chat.wire.length - 1].role !== "assistant") chat.wire.push({ role: "assistant", content: "[sem resposta: interrompido ou com erro]" });
     if (said.length) { const all = said.join("\n\n"); chat.messages.push({ role: "assistant", content: all, model: model.id }); copyBtn(body, all); }
     else chat.messages.push({ role: "assistant", content: "[sem resposta]", model: model.id });
-    st.ctl = null; saveChats(); renderBusy(); window.Android.keepScreenOn(false); bottom();
+    st.ctl = null; saveChats(); renderBusy(); window.Android.keepScreenOn(false); window.Android.showWindow?.(); bottom();
   }
   function stop() { const c = st.ctl; if (!c) return; c.aborted = true; c.deny?.(); A.cancel(c.cancelId); }
 
@@ -242,6 +244,7 @@
   const input = $("#input");
   function grow() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 200) + "px"; }
   input.oninput = grow;
+  if (LOCAL) input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!st.ctl) send(input.value); } };
   $("#composer").onsubmit = (e) => { e.preventDefault(); st.ctl ? stop() : send(input.value); };
   $("#modelPill").onclick = $("#composerModel").onclick = () => openPicker();
   $("#modelSearch").oninput = renderPicker;

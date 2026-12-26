@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data: blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'self'">
 <title>Divine AI</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -60,29 +60,29 @@
     <div class="modal-head"><h2>Configurações</h2><button class="icon-btn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="set-body">
       <h3>Foto da Divine</h3>
-      <div class="row"><button class="btn" id="pickPhoto">Escolher foto</button><button class="btn" id="clearPhoto">Usar ícone padrão</button></div>
+      <div class="row"><button class="btn" id="pickPhoto">Escolher foto</button><button class="btn" id="clearPhoto">Usar logo da Divine</button></div>
       <input type="file" id="photo" accept="image/*" hidden>
 
       <h3>Chave da IA</h3>
-      <p>As respostas vêm de uma API, que precisa de uma chave sua. A chave fica só neste celular. Uma basta: a do OpenRouter libera todos os provedores.</p>
+      <p>As respostas vêm de uma API, que precisa de uma chave sua. A chave fica só neste aparelho. Uma basta: a do OpenRouter libera todos os provedores.</p>
       <div id="keys"></div>
       <label class="field"><span>Cérebro da Divine AI 1.0: provedor</span><select id="baseUp"></select></label>
       <label class="field"><span>Modelo desse provedor</span><input id="baseModel" list="baseList" autocapitalize="off" autocomplete="off" spellcheck="false"><datalist id="baseList"></datalist></label>
       <div class="row"><button class="btn" id="testKey">Testar chave e listar modelos</button></div>
       <div class="result" id="keyResult" role="status"></div>
 
-      <h3>Meu PC</h3>
-      <p>Abra o <b>iniciar.bat</b> no computador e copie o endereço e o código que aparecem lá. Celular e PC precisam estar no mesmo Wi-Fi.</p>
+      <div id="pcRemote"><h3>Meu PC</h3>
+      <p>No computador, abra <b>Divine AI - Acesso pelo celular</b>, no menu Iniciar, e copie o endereço e o código que aparecem lá. Celular e PC precisam estar no mesmo Wi-Fi.</p>
       <label class="field"><span>Endereço</span><input id="pcHost" placeholder="192.168.0.10:8765" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
       <label class="field"><span>Código</span><input id="pcCode" placeholder="XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
       <div class="row"><button class="btn primary" id="testPc">Conectar</button><button class="btn" id="offPc">Desconectar</button></div>
-      <div class="result" id="pcResult" role="status"></div>
+      <div class="result" id="pcResult" role="status"></div></div>
       <label class="switch"><input type="checkbox" id="auto"> Acesso total sem perguntar</label>
       <p>Desligado: a IA pede seu OK antes de rodar comando, salvar arquivo, abrir algo ou mexer no mouse e teclado. Ligado: ela faz tudo direto, inclusive apagar coisas se entender errado. O que ela lê no PC (arquivos e tela) vai para o provedor da IA escolhida.</p>
     </div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script src="icons.js"></script><script src="models.js"></script><script src="agent.js"></script><script src="app.js"></script>
+<script src="icons.js"></script><script src="models.js"></script><script src="desktop.js"></script><script src="agent.js"></script><script src="app.js"></script>
 </body>
 </html>

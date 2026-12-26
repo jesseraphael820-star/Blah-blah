@@ -37,6 +37,7 @@ ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 LOCK = threading.Lock()   # uma ação por vez
 NONCES = {}
 NONCE_LOCK = threading.Lock()
+CURRENT = None            # comando em andamento, para o botão Parar
 SCALE = 1.0               # pixels reais por pixel da última captura
 
 
@@ -124,6 +125,7 @@ def kill_tree(p):
 
 
 def t_run_command(a):
+    global CURRENT
     cmd = str(a["command"])
     timeout = max(1, min(int(a.get("timeout_seconds") or 60), 300))
     cwd = str(path_of(a["cwd"])) if a.get("cwd") else str(Path.home())
@@ -136,13 +138,15 @@ def t_run_command(a):
     # Saída em arquivo: um programa deixado aberto pelo comando não prende a resposta.
     with tempfile.TemporaryFile() as out:
         p = subprocess.Popen(args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, **extra)
-        note = ""
+        CURRENT, note = p, ""
         try:
             p.wait(timeout)
         except subprocess.TimeoutExpired:
             kill_tree(p)
             p.wait()
             note = "\n[parado: passou de %d s]" % timeout
+        finally:
+            CURRENT = None
         out.seek(0)
         text = out.read().decode("utf-8", "replace")
     return {"text": clip(text) + note + "\n[código de saída: %s]" % p.returncode}

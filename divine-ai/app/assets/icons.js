@@ -4,20 +4,8 @@
   const id = (p) => `${p}-${++uid}`;
 
   const ICONS = {
-    // Ícone próprio da Divine: auréola + estrela de quatro pontas, em gradiente roxo
-    divine() {
-      const g = id("dv");
-      return `<svg viewBox="0 0 64 64" aria-hidden="true">
-        <defs>
-          <linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#f3e8ff"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#6d28d9"/>
-          </linearGradient>
-        </defs>
-        <ellipse cx="32" cy="14" rx="15" ry="4.5" fill="none" stroke="url(#${g})" stroke-width="3"/>
-        <path d="M32 20 L37 35 L52 40 L37 45 L32 60 L27 45 L12 40 L27 35 Z" fill="url(#${g})"/>
-        <circle cx="32" cy="40" r="2.6" fill="#fff" opacity=".9"/>
-      </svg>`;
-    },
+    // Logo da Divine (o D roxo)
+    divine() { return '<img class="photo" src="logo.webp" alt="">'; },
     // GPT: flor de seis pétalas entrelaçadas
     openai() {
       let petals = "";
