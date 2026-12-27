@@ -1,0 +1,65 @@
+/* Aether materials: one light source from above, so the top edge of every pane catches light. */
+.glass { position: relative; background: var(--glass); -webkit-backdrop-filter: blur(var(--blur-lg)) saturate(1.5); backdrop-filter: blur(var(--blur-lg)) saturate(1.5); box-shadow: var(--shadow-2); }
+.glass::after, .edge::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 3;
+  background: linear-gradient(180deg, var(--edge-hi), var(--edge-lo) 34%, var(--edge-lo) 72%, rgb(var(--tint) / .2));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.os[data-transparency='off'] .glass, .os[data-contrast='high'] .glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---------- shared controls ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 32px; padding: 0 13px; border-radius: var(--r-control); background: var(--fill-hover); border: 1px solid var(--border); font-size: var(--fs-sm); font-weight: 550; white-space: nowrap; transition: background var(--d-fast), transform var(--d-fast), border-color var(--d-fast); }
+.btn:hover { background: var(--fill-active); } .btn:active { transform: scale(.975); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; box-shadow: inset 0 1px 0 rgb(255 255 255 / .28); }
+.btn.primary:hover { background: var(--accent-hover); } .btn.primary:active { background: var(--accent-active); }
+.btn.danger { background: color-mix(in oklab, var(--error) 20%, transparent); border-color: color-mix(in oklab, var(--error) 46%, transparent); }
+.btn.danger:hover { background: color-mix(in oklab, var(--error) 32%, transparent); }
+.btn.ghost { background: transparent; border-color: transparent; } .btn.ghost:hover { background: var(--fill-hover); }
+.btn:disabled, .icon-btn:disabled { opacity: .42; pointer-events: none; }
+.icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: var(--r-control); color: var(--text-2); transition: background var(--d-fast), color var(--d-fast), transform var(--d-fast); }
+.icon-btn:hover { background: var(--fill-hover); color: var(--text); } .icon-btn:active { transform: scale(.93); background: var(--fill-active); }
+.icon-btn[aria-pressed='true'], .icon-btn.on { background: var(--accent-soft); color: var(--accent-text); }
+.icon-btn.sm { width: 26px; height: 26px; }
+
+.field { width: 100%; min-height: 34px; padding: 6px 11px; border-radius: var(--r-control); background: var(--fill); border: 1px solid var(--border); font-size: var(--fs-sm); transition: border-color var(--d-fast), background var(--d-fast); }
+.field::placeholder, .search-field input::placeholder { color: var(--text-3); opacity: 1; }
+.field:hover { border-color: var(--border-strong); }
+.os .field:focus-visible { outline: none; border-color: var(--accent-text); background: var(--surface); box-shadow: 0 0 0 1px var(--accent-text); }
+.field[aria-invalid='true'] { border-color: var(--error); }
+.field-error { color: var(--error); font-size: var(--fs-xs); margin-top: 6px; }
+textarea.field { resize: vertical; line-height: 1.5; }
+.search-field { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: var(--r-control); background: var(--fill); border: 1px solid var(--border); color: var(--text-3); transition: border-color var(--d-fast); }
+.search-field input { flex: 1; min-width: 0; background: none; border: 0; padding: 0; color: var(--text); font-size: var(--fs-sm); height: 32px; }
+.os .search-field input:focus-visible { outline: none; } .search-field:focus-within { border-color: var(--accent-text); box-shadow: 0 0 0 1px var(--accent-text); }
+.search-field input::-webkit-search-cancel-button { display: none; }
+
+.toggle { position: relative; width: 42px; height: 24px; flex: none; border-radius: 12px; background: var(--fill-active); border: 1px solid var(--border-strong); transition: background var(--d-menu) var(--ease-std), border-color var(--d-menu); }
+.toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 8px; background: var(--text-2); transition: transform var(--d-menu) var(--ease-out), background var(--d-menu), width var(--d-fast); }
+.toggle:active::after { width: 19px; }
+.toggle[aria-checked='true'] { background: var(--accent); border-color: transparent; } .toggle[aria-checked='true']::after { transform: translateX(18px); background: var(--on-accent); }
+.toggle[aria-checked='true']:active::after { transform: translateX(15px); }
+.toggle:disabled { opacity: .4; }
+
+.slider { --p: 50%; appearance: none; -webkit-appearance: none; width: 100%; height: 24px; margin: 0; background: transparent; touch-action: none; }
+.slider::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--p), var(--fill-active) var(--p)); }
+.slider::-moz-range-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--p), var(--fill-active) var(--p)); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6.5px; border-radius: 9px; background: #fff; border: 4.5px solid var(--accent); box-shadow: 0 1px 4px rgb(var(--shadow-rgb) / .5); transition: border-width var(--d-fast); }
+.slider::-moz-range-thumb { width: 10px; height: 10px; border-radius: 9px; background: #fff; border: 4.5px solid var(--accent); }
+.slider:hover::-webkit-slider-thumb { border-width: 3.5px; }
+.os .slider:focus-visible { outline: none; } .slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--focus-ring); } .slider:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--focus-ring); }
+
+.segmented { display: inline-flex; padding: 3px; gap: 2px; border-radius: calc(var(--r-control) + 2px); background: var(--fill); border: 1px solid var(--border); }
+.segmented button { min-height: 27px; padding: 0 12px; border-radius: calc(var(--r-control) - 1px); font-size: var(--fs-sm); font-weight: 500; color: var(--text-2); transition: background var(--d-fast), color var(--d-fast); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.segmented button:hover { color: var(--text); background: var(--fill); }
+.segmented button[aria-checked='true'], .segmented button[aria-selected='true'] { background: var(--surface-3); color: var(--text); box-shadow: var(--shadow-1), inset 0 1px 0 var(--edge-lo); }
+
+.select-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; min-width: 150px; padding: 0 9px 0 12px; border-radius: var(--r-control); background: var(--fill-hover); border: 1px solid var(--border); font-size: var(--fs-sm); }
+.select-btn:hover { background: var(--fill-active); }
+
+.empty { display: grid; justify-items: center; align-content: center; gap: 6px; text-align: center; padding: var(--sp-8) var(--sp-5); color: var(--text-3); font-size: var(--fs-sm); height: 100%; }
+.empty svg.illus { width: 104px; height: 84px; margin-bottom: 6px; }
+.empty strong { color: var(--text); font-size: var(--fs-lg); font-weight: 600; } .empty p { max-width: 34ch; } .empty .btn { margin-top: 10px; }
+.kbd { display: inline-block; font: 500 var(--fs-2xs)/1 var(--font-mono); padding: 4px 6px; border-radius: 5px; background: var(--fill-hover); border: 1px solid var(--border); border-bottom-width: 2px; color: var(--text-2); }
+.bar { height: 5px; border-radius: 3px; background: var(--fill-active); overflow: hidden; } .bar > i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width var(--d-menu) linear; }
+
+.tooltip { position: absolute; z-index: var(--z-tooltip); padding: 5px 9px; border-radius: var(--r-control); background: var(--surface-3); color: var(--text); font-size: var(--fs-xs); box-shadow: var(--shadow-2); pointer-events: none; white-space: nowrap; animation: fade var(--d-fast); transform: translate(-50%, -100%); }

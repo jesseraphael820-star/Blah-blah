@@ -1,0 +1,102 @@
+/* Aether design tokens. Components only ever reference the semantic names below. */
+:root {
+  --font-ui: 'Hanken Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
+
+  /* type scale, multiplied by the accessibility text-size setting */
+  --text-scale: 1;
+  --fs-2xs: calc(11px * var(--text-scale)); --fs-xs: calc(12px * var(--text-scale)); --fs-sm: calc(13px * var(--text-scale));
+  --fs-md: calc(14px * var(--text-scale)); --fs-lg: calc(16px * var(--text-scale)); --fs-xl: calc(20px * var(--text-scale));
+  --fs-2xl: calc(26px * var(--text-scale)); --fs-3xl: calc(38px * var(--text-scale));
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+
+  /* concentric radii: control < card < panel < window */
+  --r-xs: 4px; --r-control: 7px; --r-card: 10px; --r-panel: 16px; --r-window: 14px;
+
+  --d-fast: 130ms; --d-menu: 190ms; --d-window: 250ms; --d-screen: 360ms;
+  --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-std: cubic-bezier(.3, 0, .15, 1); --ease-in: cubic-bezier(.5, 0, .9, .4);
+
+  --titlebar-h: 40px; --taskbar-h: 52px; --taskbar-gap: 8px;
+
+  --z-icons: 1; --z-windows: 10; --z-snap: 4000; --z-panel: 5000; --z-taskbar: 5100; --z-toast: 5200; --z-switcher: 5300;
+  --z-menu: 6000; --z-dialog: 6100; --z-tooltip: 6200; --z-screen: 7000; --z-dim: 9000;
+
+  --blur-sm: 14px; --blur-md: 28px; --blur-lg: 46px;
+  --success: #4bbf8a; --warning: #e2a63b; --error: #ef6a6a;
+}
+
+/* ---------- themes ---------- */
+[data-theme] {
+  --accent: #5cc4d6; --on-accent: #081018;
+  --accent-hover: color-mix(in oklab, var(--accent) 88%, white); --accent-active: color-mix(in oklab, var(--accent) 84%, black);
+  --accent-soft: color-mix(in oklab, var(--accent) 17%, transparent); --accent-line: color-mix(in oklab, var(--accent) 55%, transparent);
+  --focus-ring: var(--accent-text);
+}
+[data-theme='aether-dark'] {
+  color-scheme: dark;
+  --bg: #0b1019; --surface: #161d29; --surface-2: #1c2432; --surface-3: #252f40; --chrome: #111825;
+  --text: #edf2f9; --text-2: #b4c0d0; --text-3: #8a97aa;
+  --tint: 196 214 240; --glass-rgb: 20 28 41; --glass-a: .66;
+  --edge-hi: rgb(214 232 255 / .30); --edge-lo: rgb(180 205 240 / .10); --shadow-rgb: 1 4 12;
+  --accent-text: color-mix(in oklab, var(--accent) 72%, white);
+}
+[data-theme='midnight'] {
+  color-scheme: dark;
+  --bg: #030508; --surface: #0a0d14; --surface-2: #10141d; --surface-3: #1a2030; --chrome: #06080d;
+  --text: #e6ecf6; --text-2: #a7b2c4; --text-3: #7d889b;
+  --tint: 180 200 232; --glass-rgb: 7 10 16; --glass-a: .74;
+  --edge-hi: rgb(190 214 255 / .24); --edge-lo: rgb(170 195 235 / .09); --shadow-rgb: 0 0 0;
+  --accent-text: color-mix(in oklab, var(--accent) 72%, white);
+}
+[data-theme='aurora'] {
+  color-scheme: dark;
+  --bg: #0a1416; --surface: #142024; --surface-2: #1b282e; --surface-3: #27363f; --chrome: #171c2c;
+  --text: #ecf7f3; --text-2: #b2c7c4; --text-3: #879e9e;
+  --tint: 178 232 218; --glass-rgb: 20 30 40; --glass-a: .60;
+  --edge-hi: rgb(170 255 226 / .32); --edge-lo: rgb(190 170 255 / .16); --shadow-rgb: 2 8 14;
+  --accent-text: color-mix(in oklab, var(--accent) 72%, white);
+}
+[data-theme='aether-light'] {
+  color-scheme: light;
+  --bg: #e6eaf1; --surface: #fbfcfe; --surface-2: #f1f4f9; --surface-3: #e3e8f0; --chrome: #edf1f7;
+  --text: #18202d; --text-2: #465365; --text-3: #667385;
+  --tint: 34 52 84; --glass-rgb: 246 249 253; --glass-a: .74;
+  --edge-hi: rgb(255 255 255 / .95); --edge-lo: rgb(40 60 95 / .16); --shadow-rgb: 32 48 78;
+  --accent-text: color-mix(in oklab, var(--accent) 52%, black);
+  --success: #1c8a59; --warning: #a36a00; --error: #c93a3a;
+}
+[data-theme='arctic'] {
+  color-scheme: light;
+  --bg: #d3e4f0; --surface: #f4fafe; --surface-2: #e8f2f9; --surface-3: #d6e6f1; --chrome: #e0eef7;
+  --text: #0e2536; --text-2: #3a566a; --text-3: #587186;
+  --tint: 16 66 102; --glass-rgb: 232 244 252; --glass-a: .66;
+  --edge-hi: rgb(255 255 255 / .98); --edge-lo: rgb(20 80 120 / .18); --shadow-rgb: 18 58 88;
+  --accent-text: color-mix(in oklab, var(--accent) 50%, black);
+  --success: #1c8a59; --warning: #986300; --error: #c43838;
+}
+
+/* derived from the theme */
+[data-theme] {
+  --border: rgb(var(--tint) / .13); --border-strong: rgb(var(--tint) / .24);
+  --fill: rgb(var(--tint) / .07); --fill-hover: rgb(var(--tint) / .12); --fill-active: rgb(var(--tint) / .17);
+  --glass: rgb(var(--glass-rgb) / var(--glass-a)); --glass-strong: rgb(var(--glass-rgb) / .9);
+  --shadow-1: 0 1px 3px rgb(var(--shadow-rgb) / .22); --shadow-2: 0 10px 30px -8px rgb(var(--shadow-rgb) / .42);
+  --shadow-3: 0 28px 70px -18px rgb(var(--shadow-rgb) / .62), 0 6px 20px -6px rgb(var(--shadow-rgb) / .30);
+}
+[data-theme][data-transparency='off'] { --glass-a: 1; --blur-sm: 0px; --blur-md: 0px; --blur-lg: 0px; }
+[data-corners='soft'] { --r-window: 8px; --r-panel: 10px; --r-card: 7px; --r-control: 5px; }
+[data-corners='square'] { --r-window: 2px; --r-panel: 3px; --r-card: 2px; --r-control: 2px; }
+[data-taskbar='compact'] { --taskbar-h: 42px; --taskbar-gap: 7px; }
+
+[data-contrast='high'] {
+  --glass-a: 1; --blur-sm: 0px; --blur-md: 0px; --blur-lg: 0px;
+  --border: rgb(var(--tint) / .62); --border-strong: rgb(var(--tint) / .9); --edge-hi: var(--border-strong); --edge-lo: var(--border-strong);
+  --text-2: var(--text); --text-3: var(--text); --fill: rgb(var(--tint) / .1);
+}
+[data-contrast='high'][data-theme='aether-dark'], [data-contrast='high'][data-theme='midnight'], [data-contrast='high'][data-theme='aurora'] {
+  --surface: #000; --surface-2: #0a0a0a; --surface-3: #1c1c1c; --chrome: #000; --glass-rgb: 0 0 0; --text: #fff;
+}
+[data-contrast='high'][data-theme='aether-light'], [data-contrast='high'][data-theme='arctic'] {
+  --surface: #fff; --surface-2: #fff; --surface-3: #e9e9e9; --chrome: #fff; --glass-rgb: 255 255 255; --text: #000;
+}
