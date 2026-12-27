@@ -44,7 +44,7 @@ npm run preview
 **Apps**
 - **File Explorer**: create, rename, copy, move, search and restore on a virtual disk
 - **Settings**: eleven categories, each control connected to the desktop
-- **Browser**: tabs, history and favourites over built-in pages
+- **Browser**: opens real websites, live or in reader view, with Wikipedia search, tabs, history and favourites
 - **Notes**: autosave and Markdown preview
 - **Photos**, **Paint**, and **Media Player** with three tracks synthesised in the browser
 - **Calendar**, **Clock** (world clock, timer, stopwatch), **Calculator**, **Terminal**, **Task Manager**
@@ -90,9 +90,15 @@ Everything stays in this browser. There is no server and no account.
 - **Wi-Fi, Bluetooth, battery, brightness and updates** are simulated. They change this desktop, never your hardware.
 - **Task Manager** lists real windows of the simulation with invented CPU and memory figures.
 - **Terminal** implements a fixed list of commands. There is no `eval` and no access to your computer.
-- **Browser** shows its own pages. Most sites forbid embedding, so web addresses open in a real browser tab.
+- **Browser** is a page inside your browser, so it follows your browser's rules. Sites that allow framing open live. Sites that forbid it open in a text-and-images reader view that runs none of their code. You can't sign in through reader view, and sites built entirely with scripts need a real tab.
 - **Lock screen** never asks for a password.
 - **Shortcuts** taken by your operating system cannot be overridden by a web page.
+
+### How the Browser reaches the web
+
+A web page can't read other sites, so `npm run dev` and `npm run preview` include a small gateway (`server/webGateway.ts`). It only makes GET requests, sends no cookies, refuses private network addresses, and answers only this app. It checks whether a site allows framing and never overrides the answer.
+
+If you host `dist/` as static files there is no gateway: sites that allow framing still open live, but reader view is unavailable. A host that blocks frames altogether can't show websites.
 
 ## Tests
 
@@ -127,6 +133,7 @@ src/windows     window manager, snapping, Task View
 src/desktop     desktop surface and icons
 src/shell       taskbar, Start and every panel
 src/apps        the apps, each loaded on demand
+server          web gateway for the Browser app
 src/components  shared controls and icons
 src/styles      tokens, materials, shell, windows, apps
 e2e             browser tests

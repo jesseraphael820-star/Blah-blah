@@ -9,6 +9,7 @@ import { parsePayload } from './persistence';
 import { search } from './search';
 import { complete, runTerminal, tokenize } from './terminal';
 import { inkOn, THEMES } from './themes';
+import { resolveLink } from './web';
 import { computeFit } from './viewport';
 
 beforeEach(() => { resetState(); setState({ phase: 'desktop' }); });
@@ -59,6 +60,10 @@ describe('search, pages and helpers', () => {
   it('only offers http(s) as external addresses', () => {
     expect(parseAddress('example.com')).toEqual({ kind: 'external', url: 'https://example.com/' }); expect(parseAddress('aether://help')).toEqual({ kind: 'internal', url: 'aether://help' });
     for (const u of ['javascript:alert(1)', 'data:text/html,x', 'file:///etc/passwd']) expect(parseAddress(u).kind, u).toBe('search');
+  });
+  it('resolves page links safely', () => {
+    expect(resolveLink('../b?x=1', 'https://a.example/c/d')).toBe('https://a.example/b?x=1'); expect(resolveLink('javascript:alert(1)', 'https://a.example/')).toBeNull(); expect(resolveLink('data:text/html,x', 'https://a.example/')).toBeNull();
+    expect(resolveLink('//duckduckgo.com/l/?uddg=https%3A%2F%2Fb.example%2F', 'https://html.duckduckgo.com/')).toBe('https://b.example/'); expect(resolveLink('//duckduckgo.com/l/?uddg=javascript%3Aalert(1)', 'https://html.duckduckgo.com/')).toBeNull();
   });
   it('has working links between internal pages', () => { for (const p of PAGES) for (const [, u] of p.body.matchAll(/\]\((aether:[^)]+)\)/g)) expect(PAGES.some((x) => x.url === u), u).toBe(true); expect(searchPages('snap')[0].page.url).toBe('aether://help'); });
   it('builds a six-week month grid', () => { const g = monthGrid(2026, 1, 1); expect(g).toHaveLength(42); expect(g[0].getDay()).toBe(1); expect(g.some((d) => d.getMonth() === 1 && d.getDate() === 28)).toBe(true); });

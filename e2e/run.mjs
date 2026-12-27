@@ -3,12 +3,24 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
+import { createServer } from 'node:http';
 
 const load = () => { for (const from of [import.meta.url, '/']) { try { return createRequire(from)('playwright'); } catch { /* try next */ } } console.error('Playwright is not installed. Run: npm install --no-save playwright && npx playwright install chromium'); process.exit(1); };
 const { chromium } = load();
 const PORT = 4319, URL_ = `http://localhost:${PORT}/`;
 mkdirSync('e2e/shots', { recursive: true });
-const server = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
+// Two stand-in websites: one that allows framing, one that forbids it and carries hostile markup.
+const SITE = 4320;
+const sites = createServer((req, res) => {
+  const u = new URL(req.url, 'http://x'), html = (title, body, h = {}) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', ...h }); res.end(`<!doctype html><title>${title}</title>${body}`); }, deny = { 'x-frame-options': 'DENY' };
+  if (u.pathname === '/open') return html('Open Site', '<h1 id="a">Live page</h1><script>document.getElementById("a").textContent="Scripts ran"</script>');
+  if (u.pathname === '/moved') { res.writeHead(302, { location: '/closed' }); return res.end(); }
+  if (u.pathname === '/closed') return html('Closed Site', `<main><h1>Closed page</h1><p>${'Readable text. '.repeat(40)}</p><a href="next?p=2">Next page</a> <a href="javascript:parent.hacked=1">Bad link</a><img src="nope.png" onerror="window.hacked=1"><script>window.hacked=1</script><form action="/find"><input name="q" placeholder="Find"><input type="hidden" name="k" value="1"></form></main>`, deny);
+  if (u.pathname === '/next' || u.pathname === '/find') return html('Second', `<main><h1>Arrived ${u.search.replace(/[<>&]/g, '+')}</h1><p>${'More text. '.repeat(50)}</p></main>`, deny);
+  if (u.pathname === '/app') return html('App', '<div id="root"></div>', deny);
+  res.writeHead(404).end();
+}).listen(SITE);
+const server = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', env: { ...process.env, AETHER_WEB_ALLOW_LOCAL: '1' } });
 for (let i = 0; ; i++) { try { if ((await fetch(URL_)).ok) break; } catch { if (i > 80) { server.kill(); throw new Error('Preview server did not start. Run npm run build first.'); } } await new Promise((r) => setTimeout(r, 100)); }
 
 const browser = await chromium.launch();
@@ -18,7 +30,7 @@ const until = async (page, fn, arg, msg) => { try { await page.waitForFunction(f
 
 async function group(name, options, tests) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
-  const page = await ctx.newPage(), errors = [];
+  const page = await ctx.newPage(); let errors = [];
   page.setDefaultTimeout(6000);
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const h = {
@@ -36,7 +48,7 @@ async function group(name, options, tests) {
     if (stop) { results.push([name, title, 'skipped after an earlier failure']); continue; }
     try { await fn(h); results.push([name, title, null]); } catch (e) { stop = true; results.push([name, title, e.message.split('\n').slice(0, 4).join(' ')]); await page.screenshot({ path: `e2e/shots/${name}.png` }).catch(() => {}); }
   }
-  results.push([name, 'no console or page errors', errors.length ? errors.slice(0, 3).join(' | ') : null]);
+  results.push([name, 'no console or page errors', (errors = errors.filter((e) => !h.expected?.test(e))).length ? errors.slice(0, 3).join(' | ') : null]);
   await ctx.close();
 }
 
@@ -87,8 +99,18 @@ const groups = [
     ['paint draws, undoes and saves', async (h) => { await h.open('Paint'); const b = await h.page.locator('canvas.overlay').boundingBox(); const ink = () => h.page.evaluate(() => { const c = document.querySelector('.paper canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 250) n++; return n; }); await h.drag([b.x + 60, b.y + 60], [b.x + 260, b.y + 160]); ok((await ink()) > 500, 'nothing drawn'); await h.page.keyboard.press('Control+z'); ok((await ink()) === 0, 'undo failed'); await h.page.keyboard.press('Control+y'); ok((await ink()) > 500, 'redo failed'); await h.page.click('.paint .btn.primary'); await h.page.waitForSelector('.toast:has-text("Drawing saved")'); const d = await h.saved(); ok(Object.values(d.fs).some((n) => n.ref?.startsWith('idb:')), 'drawing not stored'); await h.page.click('.win[data-active] [aria-label="Close"]'); }],
     ['photos opens a picture', async (h) => { await h.open('Photos'); await h.page.click('.ph-thumb >> nth=1'); await h.page.keyboard.press('ArrowRight'); await until(h.page, () => document.querySelector('.stage img')?.naturalWidth > 0); await h.page.keyboard.press('Escape'); await h.page.click('.win[data-active] [aria-label="Close"]'); }],
     ['media player produces playing audio', async (h) => { await h.open('Media Player'); await h.page.click('.play'); await until(h.page, () => /0:0[1-9]/.test(document.querySelector('.seek span').textContent)); await h.page.click('.play'); await h.page.click('.win[data-active] [aria-label="Close"]'); }],
-    ['browser navigates and declines to embed sites', async (h) => { await h.open('Browser'); await h.page.click('.br-links >> text=System Help'); await h.page.waitForSelector('.page h1:has-text("System Help")'); await h.page.click('[aria-label="Back"]'); await h.page.waitForSelector('.br-start'); await h.page.fill('.br-addr input', 'example.com'); await h.page.keyboard.press('Enter'); await h.page.waitForSelector('text=Open in a new browser tab'); await h.page.click('[aria-label="New tab"]'); ok((await h.page.locator('.br-tab').count()) === 2, 'tab missing'); ok(!(await h.page.$('iframe')), 'iframe found'); await h.page.click('.win[data-active] .win-controls .close'); }],
+    ['browser navigates the built-in guides', async (h) => { await h.open('Browser'); await h.page.click('.br-links >> text=System Help'); await h.page.waitForSelector('.page h1:has-text("System Help")'); await h.page.click('[aria-label="Back"]'); await h.page.waitForSelector('.br-start'); await h.page.click('[aria-label="New tab"]'); ok((await h.page.locator('.br-tab').count()) === 2, 'tab missing'); await h.page.click('.win[data-active] .win-controls .close'); }],
     ['task manager ends a task', async (h) => { await h.open('Calculator'); await h.open('Task Manager'); await h.page.click('.tm-table tr:has-text("Calculator")'); await h.page.click('text=End task'); await h.page.waitForTimeout(200); if (await h.page.$('.dialog')) await h.page.click('.dialog .btn.danger'); await h.win('calculator').waitFor({ state: 'detached' }); }],
+  ]],
+  ['web', {}, [
+    ['a site that allows it opens live', async (h) => { await h.boot(); await h.open('Browser'); h.visit = async (u) => { await h.page.fill('.br-addr input', u); await h.page.keyboard.press('Enter'); }; await h.visit(`http://localhost:${SITE}/open`); await h.page.frameLocator('.br-web iframe').locator('h1:has-text("Scripts ran")').waitFor(); await h.page.waitForSelector('.br-tab:has-text("Open Site")'); }],
+    ['a live site cannot reach the desktop', async (h) => { const f = h.page.frames().find((x) => x.url().includes(String(SITE))); const r = await f.evaluate(() => { try { return String(parent.document.title); } catch (e) { return e.name; } }); ok(r === 'SecurityError', r); }],
+    ['a site that forbids it opens in reader view, after a redirect', async (h) => { await h.visit(`http://localhost:${SITE}/moved`); await h.page.waitForSelector('.reader h1:has-text("Closed page")'); ok(!(await h.page.$('.br-web iframe')), 'framed anyway'); }],
+    ['reader view runs nothing from the site', async (h) => { ok(!(await h.page.evaluate(() => window.hacked)), 'site code ran'); ok((await h.page.locator('.reader script, .reader [onerror], .reader a[href^="javascript"]').count()) === 0, 'unsafe markup'); }],
+    ['links, forms and Back work in reader view', async (h) => { await h.page.click('.reader a:has-text("Next page")'); await h.page.waitForSelector('.reader h1:has-text("p=2")'); await h.page.click('[aria-label="Back"]'); await h.page.fill('.rd-form input', 'glass'); await h.page.keyboard.press('Enter'); await h.page.waitForSelector('.reader h1:has-text("q=glass")'); }],
+    ['script-only and unreachable sites are explained', async (h) => { await h.visit(`http://localhost:${SITE}/app`); await h.page.waitForSelector('text=nothing to read here'); await h.visit('http://localhost:4399/'); await h.page.waitForSelector('text=refused the connection'); }],
+    ['web search lists real results', async (h) => { await h.page.route('**/w/api.php*', (r) => r.fulfill({ json: { query: { search: [{ title: 'Aurora (astronomy)', snippet: 'An <b>aurora</b> is light' }] } } })); await h.visit('northern lights'); await h.page.waitForSelector('.br-hit:has-text("An aurora is light")'); }],
+    ['other pages cannot use the gateway', async (h) => { const r = await h.page.evaluate(async () => (await fetch('./__web?url=https://example.com')).status).catch(() => 0); ok(r === 403, `status ${r}`); /* the refused call, and the test page's missing image */ h.expected = /403|404/; }],
   ]],
   ['settings', {}, [
     ['theme, accent and wallpaper persist', async (h) => { await h.boot(); await h.open('Settings'); await h.page.click('.settings nav >> text=Personalization'); await h.page.click('.theme-card:has-text("Arctic")'); await h.page.click('[aria-label="Accent color"] [aria-label="Ember"]'); await h.page.click('.wall:has-text("Emerald Wave")'); await h.saved(); await h.page.reload(); await h.page.waitForSelector('.os[data-theme="arctic"]'); const v = await h.page.evaluate(() => [getComputedStyle(document.querySelector('.os')).getPropertyValue('--accent').trim(), [...document.querySelectorAll('.wallpaper-img')].pop().style.backgroundImage]); ok(v[0] !== '#5cc4d6' && v[1].includes('emerald-wave'), v.join()); }],
@@ -116,7 +138,7 @@ const groups = [
 const t0 = Date.now(), only = process.argv.slice(2); // optionally name the groups to run
 const queue = groups.filter(([n]) => !only.length || only.includes(n));
 await Promise.all(Array.from({ length: 4 }, async () => { for (let g; (g = queue.shift()); ) await group(...g); }));
-await browser.close(); server.kill();
+await browser.close(); server.kill(); sites.close();
 let failed = 0;
 for (const [g, t, err] of results.sort((a, b) => a[0].localeCompare(b[0]))) { if (err) failed++; console.log(`${err ? 'FAIL' : ' ok '} ${g}: ${t}${err ? `\n       ${err}` : ''}`); }
 console.log(`\n${results.length - failed} passed, ${failed} failed in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
