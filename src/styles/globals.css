@@ -1,5 +1,5 @@
 *, *::before, *::after { box-sizing: border-box; }
-html, body, #root { height: 100%; margin: 0; overflow: hidden; background: #05080f; overscroll-behavior: none; }
+html, body, #root { height: 100%; margin: 0; overflow: clip; background: #05080f; overscroll-behavior: none; }
 body { font-family: var(--font-ui); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 button, input, textarea, select { font: inherit; color: inherit; letter-spacing: inherit; }
 button { background: none; border: 0; padding: 0; cursor: default; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -9,7 +9,7 @@ a { color: var(--accent-text); }
 [hidden] { display: none !important; }
 img, svg { display: block; }
 
-.os { position: absolute; transform-origin: 0 0; overflow: hidden; color: var(--text); font-size: var(--fs-md); line-height: 1.45; user-select: none; -webkit-user-select: none; background: var(--bg); isolation: isolate; }
+.os { position: absolute; transform-origin: 0 0; overflow: clip; color: var(--text); font-size: var(--fs-md); line-height: 1.45; user-select: none; -webkit-user-select: none; background: var(--bg); isolation: isolate; }
 .os ::selection { background: var(--accent-line); }
 .selectable, .os input, .os textarea { user-select: text; -webkit-user-select: text; }
 

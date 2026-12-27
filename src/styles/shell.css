@@ -24,8 +24,8 @@
 .node-thumb { border-radius: 5px; object-fit: cover; background-size: cover; background-position: center; box-shadow: 0 0 0 1.5px rgb(255 255 255 / .8), 0 1px 4px rgb(0 0 0 / .4); }
 
 /* ---------- taskbar: three islands on one line ---------- */
-.taskbar { position: absolute; z-index: var(--z-taskbar); left: 10px; right: 10px; bottom: var(--taskbar-gap); height: var(--taskbar-h); display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 8px; pointer-events: none; transition: transform var(--d-window) var(--ease-out), opacity var(--d-menu); }
-.taskbar[data-align='left'] { grid-template-columns: auto auto 1fr; }
+.taskbar { position: absolute; z-index: var(--z-taskbar); left: 10px; right: 10px; bottom: var(--taskbar-gap); height: var(--taskbar-h); display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: stretch; gap: 8px; pointer-events: none; transition: transform var(--d-window) var(--ease-out), opacity var(--d-menu); }
+.taskbar[data-align='left'] { grid-template-columns: auto minmax(0, auto) minmax(max-content, 1fr); }
 .taskbar[data-hidden] { transform: translateY(calc(100% + 14px)); opacity: 0; }
 .tb-reveal { position: absolute; z-index: var(--z-taskbar); left: 0; right: 0; bottom: 0; height: 7px; }
 .island { pointer-events: auto; display: flex; align-items: center; gap: 3px; height: var(--taskbar-h); padding: 0 6px; border-radius: calc(var(--r-panel) + 1px); min-width: 0; }
@@ -41,7 +41,7 @@
 .tb-ind i { width: 5px; height: 3px; border-radius: 2px; background: var(--text-3); transition: width var(--d-menu) var(--ease-out), background var(--d-fast); }
 .tb-app[data-active] .tb-ind i { background: var(--accent-text); } .tb-app[data-active] .tb-ind i:first-child { width: 16px; }
 .tb-sep { width: 1px; height: 22px; margin: 0 5px; background: var(--border-strong); flex: none; }
-.tb-apps { display: flex; align-items: center; gap: 3px; overflow: hidden; }
+.tb-apps { display: flex; align-items: center; gap: 3px; min-width: 0; overflow-x: auto; scrollbar-width: none !important; }
 .tb-desks { display: flex; gap: 2px; padding: 0 3px; }
 .tb-desks button { min-width: 26px; height: 26px; border-radius: var(--r-control); font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); }
 .tb-desks button:hover { background: var(--fill-hover); } .tb-desks button[data-active] { background: var(--accent-soft); color: var(--accent-text); }
@@ -87,8 +87,8 @@ mark { background: none; color: var(--accent-text); font-weight: 680; }
 .tile-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 8px; }
 .results { margin-top: 10px; flex: 1; min-height: 0; } .results h3 { padding: 8px 10px 4px; font-size: var(--fs-xs); color: var(--text-3); }
 
-.panel-quick { right: 10px; width: 372px; overflow: auto; }
-.qs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.panel-quick { right: 10px; width: calc(372px * var(--text-scale)); overflow: auto; }
+.qs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .qs-tile { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 9px 10px; border-radius: calc(var(--r-card) + 2px); background: var(--fill); border: 1px solid var(--border); text-align: left; transition: background var(--d-menu), border-color var(--d-menu), transform var(--d-fast); }
 .qs-tile:hover { background: var(--fill-hover); } .qs-tile:active { transform: scale(.98); }
 .qs-tile b, .qs-tile small { display: block; } .qs-tile b { font-size: var(--fs-sm); font-weight: 580; } .qs-tile small { font-size: var(--fs-2xs); color: var(--text-3); }
@@ -192,3 +192,6 @@ mark { background: none; color: var(--accent-text); font-weight: 680; }
 /* Pale artwork needs an edge on pale surfaces. */
 :is([data-theme='aether-light'], [data-theme='arctic']) :is(.fname, .result-ic) > svg { filter: drop-shadow(0 0 .7px rgb(30 50 80 / .75)); }
 :is([data-theme='aether-light'], [data-theme='arctic']) .tb-start svg { filter: saturate(1.35) brightness(.84); }
+/* Desktop labels follow the wallpaper, not the theme. */
+.wallpaper[data-tone='light'] ~ .session .desk-icon { color: #122334; } .wallpaper[data-tone='light'] ~ .session .desk-icon-label { font-weight: 620; text-shadow: 0 0 3px #fff, 0 0 8px rgb(255 255 255 / .9); }
+.wallpaper[data-tone='light'] ~ .session .desk-icon::before { --c: rgb(20 50 80 / .12); } .wallpaper[data-tone='light'] ~ .session .desk-icon:hover::before { background: var(--c); } .wallpaper[data-tone='light'] ~ .session .desk-icon.is-selected::before { background: rgb(20 50 80 / .18); border-color: rgb(20 50 80 / .3); }

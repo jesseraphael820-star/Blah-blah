@@ -3,12 +3,6 @@
   --font-ui: 'Hanken Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
 
-  /* type scale, multiplied by the accessibility text-size setting */
-  --text-scale: 1;
-  --fs-2xs: calc(11px * var(--text-scale)); --fs-xs: calc(12px * var(--text-scale)); --fs-sm: calc(13px * var(--text-scale));
-  --fs-md: calc(14px * var(--text-scale)); --fs-lg: calc(16px * var(--text-scale)); --fs-xl: calc(20px * var(--text-scale));
-  --fs-2xl: calc(26px * var(--text-scale)); --fs-3xl: calc(38px * var(--text-scale));
-
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
 
   /* concentric radii: control < card < panel < window */
@@ -25,6 +19,15 @@
   --blur-sm: 14px; --blur-md: 28px; --blur-lg: 46px;
   --success: #4bbf8a; --warning: #e2a63b; --error: #ef6a6a;
 }
+
+/* Declared on the shell itself, where --text-scale is set, so the setting actually reaches these values. */
+:root, .os {
+  /* type scale, multiplied by the accessibility text-size setting */
+  --fs-2xs: calc(11px * var(--text-scale)); --fs-xs: calc(12px * var(--text-scale)); --fs-sm: calc(13px * var(--text-scale));
+  --fs-md: calc(14px * var(--text-scale)); --fs-lg: calc(16px * var(--text-scale)); --fs-xl: calc(20px * var(--text-scale));
+  --fs-2xl: calc(26px * var(--text-scale)); --fs-3xl: calc(38px * var(--text-scale));
+}
+:root { --text-scale: 1; }
 
 /* ---------- themes ---------- */
 [data-theme] {

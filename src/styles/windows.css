@@ -19,7 +19,7 @@
 .win-controls { display: flex; height: 100%; padding: 4px; gap: 2px; } .win-controls button:not(.snap-mini button) { width: 42px; height: 100%; display: grid; place-items: center; border-radius: var(--r-control); color: var(--text-2); transition: background var(--d-fast), color var(--d-fast); }
 .win-controls > button:hover, .max-wrap > button:hover { background: var(--fill-active); color: var(--text); } .win-controls > button.close:hover { background: #d8414a; color: #fff; } .win-controls > button.close { border-top-right-radius: calc(var(--r-window) - 4px); }
 .max-wrap { position: relative; }
-.win-body { position: relative; flex: 1; min-height: 0; overflow: hidden; container-type: inline-size; container-name: app; border-radius: 0 0 var(--r-window) var(--r-window); } .win[data-max] .win-body { border-radius: 0; } .win-body > * { height: 100%; }
+.win-body { position: relative; flex: 1; min-height: 0; overflow: clip; container-type: inline-size; container-name: app; border-radius: 0 0 var(--r-window) var(--r-window); } .win[data-max] .win-body { border-radius: 0; } .win-body > * { height: 100%; }
 .app-loading { display: grid; place-items: center; background: var(--surface); } .app-loading svg { animation: fade 500ms ease-in-out infinite alternate; }
 
 .rz { position: absolute; z-index: 5; touch-action: none; } .rz-n, .rz-s { left: 12px; right: 12px; height: 8px; cursor: ns-resize; } .rz-e, .rz-w { top: 12px; bottom: 12px; width: 8px; cursor: ew-resize; } .rz-n { top: -4px; } .rz-s { bottom: -4px; } .rz-e { right: -4px; } .rz-w { left: -4px; }
