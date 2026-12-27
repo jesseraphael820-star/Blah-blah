@@ -18,7 +18,7 @@ export function BootScreen() {
   }, []);
   return (
     <div className="screen boot" data-leaving={leaving || undefined} role="status" aria-label="Starting Windows 13 concept">
-      <div className="boot-mark"><LogoMark size={104} /><i className="boot-sweep" /></div>
+      <div className="boot-mark" style={{ '--mark': `url("${import.meta.env.BASE_URL}logo.svg")` } as React.CSSProperties}><LogoMark size={104} /><i className="boot-sweep" /></div>
       <div className="boot-bar"><i style={{ animationDuration: `${DURATION - 150}ms` }} /></div>
       <p>Click or press any key to skip</p>
     </div>

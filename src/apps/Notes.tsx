@@ -19,7 +19,7 @@ export default function Notes({ win }: AppProps) {
   const area = useRef<HTMLTextAreaElement>(null);
   const list = useMemo(() => { const t = q.trim().toLowerCase(); return [...notes].filter((n) => !t || n.title.toLowerCase().includes(t) || n.body.toLowerCase().includes(t)).sort((a, b) => b.modified - a.modified); }, [notes, q]);
   const title = file?.name ?? note?.title ?? 'Notes', body = file ? file.content ?? '' : note?.body ?? '', modified = file?.modified ?? note?.modified ?? 0;
-  useEffect(() => act.setWindowTitle(win.id, title === 'Notes' ? title : `${title || 'Untitled note'} - Notes`), [win.id, title]);
+  useEffect(() => { act.setWindowTitle(win.id, title === 'Notes' ? title : `${title || 'Untitled note'} - Notes`); }, [win.id, title]);
   useEffect(() => { if (saved) return; const t = setTimeout(() => setSaved(true), 500); return () => clearTimeout(t); }, [saved, body]);
   const pick = (id: string) => { act.setWindowParams(win.id, { noteId: id, fileId: '' }); setDrawer(false); };
   const setBody = (v: string) => { setSaved(false); if (file) act.writeText(file.id, v); else if (note) act.updateNote(note.id, { body: v }); };

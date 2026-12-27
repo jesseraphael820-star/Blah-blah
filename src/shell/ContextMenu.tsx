@@ -13,12 +13,14 @@ function MenuList({ items, x, y, label, flipX, onBack, autoFocus }: { items: Men
     const w = el.offsetWidth, h = el.offsetHeight;
     const nx = x + w > view.w - 6 ? (flipX !== undefined ? flipX - w : view.w - w - 6) : x;
     setPos({ x: Math.max(6, nx), y: Math.max(6, Math.min(y, view.h - h - 6)), ready: true });
-    if (autoFocus) el.querySelector<HTMLElement>('button:not([aria-disabled=true])')?.focus({ preventScroll: true });
   }, [x, y, items]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A hidden element can't take focus, so wait until the menu has been placed.
+  useLayoutEffect(() => { if (pos.ready && autoFocus) ref.current?.querySelector<HTMLElement>('button:not([aria-disabled=true])')?.focus({ preventScroll: true }); }, [pos.ready, autoFocus]);
   useEffect(() => () => clearTimeout(timer.current), []);
   const openSub = (i: number, el: HTMLElement, focus: boolean) => { const m = ref.current!; setSub({ i, x: pos.x + m.offsetWidth - 4, y: pos.y + el.offsetTop - m.scrollTop - 6, left: pos.x + 4, focus }); };
   const run = (it: MenuItem, i: number, el: HTMLElement) => { if (it.disabled) return; if (it.submenu) { openSub(i, el, true); return; } closeMenu(); it.onSelect?.(); };
   const onKey = (e: KeyboardEvent) => {
+    clearTimeout(timer.current); // the keyboard takes over from a pending hover
     const btns = [...ref.current!.querySelectorAll<HTMLElement>(':scope > button')], i = btns.indexOf(document.activeElement as HTMLElement);
     const go = (n: number) => { e.preventDefault(); e.stopPropagation(); btns[(n + btns.length) % btns.length]?.focus(); };
     if (e.key === 'ArrowDown') go(i + 1); else if (e.key === 'ArrowUp') go(i < 0 ? -1 : i - 1); else if (e.key === 'Home') go(0); else if (e.key === 'End') go(-1);

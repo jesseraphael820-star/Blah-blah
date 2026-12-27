@@ -53,10 +53,13 @@ export const CheckMark = () => <Check size={14} strokeWidth={2.6} aria-hidden />
 
 /** Keeps Tab inside a modal surface and returns focus to the opener afterwards. */
 export function useFocusTrap(active = true, selector = '[data-autofocus], input, button') {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null), opener = useRef<HTMLElement | null>(null), wasActive = useRef(false);
+  // Read during render: an autoFocus field inside the surface takes focus before any effect runs.
+  if (active && !wasActive.current) opener.current = document.activeElement as HTMLElement | null;
+  wasActive.current = active;
   useEffect(() => {
     if (!active) return;
-    const el = ref.current, before = document.activeElement as HTMLElement | null;
+    const el = ref.current, before = opener.current;
     if (!el) return;
     if (!el.contains(document.activeElement)) (el.querySelector<HTMLElement>('[data-autofocus]') ?? el.querySelector<HTMLElement>(selector) ?? el).focus({ preventScroll: true });
     const onKey = (e: globalThis.KeyboardEvent) => {

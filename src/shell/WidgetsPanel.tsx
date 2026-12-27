@@ -42,10 +42,10 @@ function Body() {
   const move = (id: WidgetId, step: 1 | -1) => setState((s) => { const v = s.widgets.filter((w) => !w.hidden), i = v.findIndex((w) => w.id === id), j = i + step; if (j < 0 || j >= v.length) return s; [v[i], v[j]] = [v[j], v[i]]; return { widgets: [...v, ...s.widgets.filter((w) => w.hidden)] }; });
   return <>
     <header className="head-row w-head"><h2>Widgets</h2><Button variant={edit ? 'primary' : 'ghost'} aria-pressed={edit} onClick={() => setEdit(!edit)}><Pencil size={14} />{edit ? 'Done' : 'Edit'}</Button></header>
-    <div className="w-grid scroll">
+    <div className="w-scroll scroll"><div className="w-grid">
       {shown.map((w, i) => <section key={w.id} className={`widget w-${w.id}`} aria-label={WIDGETS[w.id].title}><div className="head-row"><h3>{WIDGETS[w.id].title}</h3>{edit && <span className="row" style={{ gap: 0 }}><IconButton small label="Move earlier" disabled={!i} onClick={() => move(w.id, -1)}><ArrowUp size={14} /></IconButton><IconButton small label="Move later" disabled={i === shown.length - 1} onClick={() => move(w.id, 1)}><ArrowDown size={14} /></IconButton><IconButton small label={`Hide ${WIDGETS[w.id].title}`} onClick={() => setHidden(w.id, true)}><EyeOff size={14} /></IconButton></span>}</div>{WIDGETS[w.id].body()}</section>)}
       {hidden.length > 0 && (edit || !shown.length) && <section className="widget"><h3>{plural(hidden.length, 'hidden widget')}</h3><div className="row" style={{ flexWrap: 'wrap' }}>{hidden.map((w) => <button key={w.id} type="button" className="chip" onClick={() => setHidden(w.id, false)}><Plus size={13} />{WIDGETS[w.id].title}</button>)}</div></section>}
-    </div>
+    </div></div>
   </>;
 }
 export const WidgetsPanel = () => <Panel id="widgets" label="Widgets" className="panel-widgets">{() => <Body />}</Panel>;

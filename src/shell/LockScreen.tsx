@@ -10,7 +10,7 @@ export function LockScreen({ open }: { open: boolean }) { const state = usePrese
 function Lock({ leaving }: { leaving: boolean }) {
   const now = useNow('minute'), time = useTimeFormat(), locale = useLocale(), name = useSystem((s) => s.settings.userName), device = useSystem((s) => s.device), unread = useSystem((s) => s.notifications.filter((n) => !n.read).length);
   const btn = useRef<HTMLButtonElement>(null);
-  useEffect(() => btn.current?.focus(), []);
+  useEffect(() => { btn.current?.focus(); }, []);
   return (
     <div className="screen lock" data-leaving={leaving || undefined} role="dialog" aria-label="Lock screen" inert={leaving} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); unlock(); } }} onDoubleClick={unlock}>
       <div className="lock-time"><h1 className="num">{time(now).replace(/\s?[AP]M$/i, '')}</h1><p>{now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>

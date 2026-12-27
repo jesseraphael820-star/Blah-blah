@@ -19,7 +19,7 @@ export default function Settings({ win }: AppProps) {
   const [q, setQ] = useState(''), [drawer, setDrawer] = useState(false), pane = useRef<HTMLDivElement>(null), name = useSystem((s) => s.settings.userName);
   useEffect(() => { if (isPage(asked)) setTarget({ page: asked, anchor, app, n: nonce ?? 'first' }); }, [asked, anchor, app, nonce]);
   const title = SETTINGS_PAGES.find((p) => p.id === target.page)!.name;
-  useEffect(() => setWindowTitle(win.id, `${title} - Settings`), [win.id, title]);
+  useEffect(() => { setWindowTitle(win.id, `${title} - Settings`); }, [win.id, title]);
   useEffect(() => {
     if (!target.anchor) { pane.current?.scrollTo(0, 0); return; }
     const el = pane.current?.querySelector<HTMLElement>(`[data-anchor="${target.anchor}"]`);

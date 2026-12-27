@@ -19,7 +19,7 @@ function answer(text: string) {
 function Body() {
   const messages = useSystem((s) => s.assistant), [text, setText] = useState(''), [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [messages, busy]);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [messages, busy]);
   const send = (raw: string) => {
     const t = raw.trim();
     if (!t || busy) return;

@@ -48,7 +48,7 @@ export default function Paint({ win }: AppProps) {
   const ctx = useCallback(() => base.current!.getContext('2d', { willReadFrequently: true })!, []);
   const sync = () => setHist({ undo: undo.current.length, redo: redo.current.length });
   useEffect(() => { const c = ctx(); c.fillStyle = PAPER; c.fillRect(0, 0, W, H); }, [ctx]);
-  useEffect(() => act.setWindowTitle(win.id, `${dirty ? '• ' : ''}${(fileId.current && getState().fs[fileId.current]?.name) || 'Untitled'} - Paint`), [dirty, win.id]);
+  useEffect(() => { act.setWindowTitle(win.id, `${dirty ? '• ' : ''}${(fileId.current && getState().fs[fileId.current]?.name) || 'Untitled'} - Paint`); }, [dirty, win.id]);
   const snapshot = () => { undo.current.push(ctx().getImageData(0, 0, W, H)); if (undo.current.length > MAX_UNDO) undo.current.shift(); redo.current = []; sync(); setDirty(true); };
   const travel = (from: React.RefObject<ImageData[]>, to: React.RefObject<ImageData[]>) => { const img = from.current.pop(); if (!img) return; to.current.push(ctx().getImageData(0, 0, W, H)); ctx().putImageData(img, 0, 0); sync(); setDirty(true); };
   const at = (e: { clientX: number; clientY: number }): Pt => { const r = base.current!.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }; };

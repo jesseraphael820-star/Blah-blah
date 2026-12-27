@@ -24,7 +24,7 @@ function Viewer({ n, list, onPick, onClose }: { n: FsNode; list: FsNode[]; onPic
   const url = useImageUrl(n), fs = useSystem((s) => s.fs), fav = useSystem((s) => s.favorites.includes(n.id));
   const [z, setZ] = useState({ k: 1, x: 0, y: 0 }), [info, setInfo] = useState(false), [dim, setDim] = useState(''), drag = useRef<{ x: number; y: number } | null>(null), ref = useRef<HTMLDivElement>(null);
   useEffect(() => { setZ({ k: 1, x: 0, y: 0 }); setDim(''); }, [n.id]);
-  useEffect(() => ref.current?.focus(), []);
+  useEffect(() => { ref.current?.focus(); }, []);
   const i = list.findIndex((x) => x.id === n.id), nav = (d: number) => { if (list.length > 1) onPick(list[(i + d + list.length) % list.length].id); };
   const zoom = (f: number) => setZ((v) => { const k = Math.max(1, Math.min(8, v.k * f)); return k === 1 ? { k: 1, x: 0, y: 0 } : { ...v, k }; });
   const onKey = (e: KeyboardEvent) => { const m: Record<string, () => void> = { ArrowLeft: () => nav(-1), ArrowRight: () => nav(1), '+': () => zoom(1.25), '=': () => zoom(1.25), '-': () => zoom(0.8), '0': () => setZ({ k: 1, x: 0, y: 0 }), Escape: onClose, f: () => toggleFavorite(n.id), i: () => setInfo(!info) }; if (m[e.key] && !e.ctrlKey) { e.preventDefault(); e.stopPropagation(); m[e.key](); } };
@@ -46,7 +46,7 @@ export default function Photos({ win }: AppProps) {
   const all = useMemo(() => Object.values(fs).filter((n) => fileType(n) === 'image' && !isTrashed(fs, n.id)).sort((a, b) => b.modified - a.modified), [fs]);
   const list = all.filter((n) => (filter === 'all' ? true : filter === 'favorites' ? favorites.includes(n.id) : !isBuiltIn(n)));
   const cur = open ? all.find((n) => n.id === open) : undefined;
-  useEffect(() => act.setWindowTitle(win.id, cur ? `${cur.name} - Photos` : 'Photos'), [win.id, cur]);
+  useEffect(() => { act.setWindowTitle(win.id, cur ? `${cur.name} - Photos` : 'Photos'); }, [win.id, cur]);
   const importPics = async () => { const files = await pickFiles('image/*'); if (files.length) { const out = await act.importFiles(files, PICTURES, 'image'); if (out.length) setFilter('mine'); } };
   if (cur) return <Viewer n={cur} list={list.includes(cur) ? list : all} onPick={setOpen} onClose={() => setOpen(null)} />;
   return (

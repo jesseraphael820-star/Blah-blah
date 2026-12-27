@@ -47,11 +47,19 @@ export function sanitize(raw: Json): PersistentState {
   s.device.network = typeof network === 'string' || network === null ? network : def.device.network;
   if (!s.desktops.length || !s.desktops.every((d) => isObj(d) && typeof d.id === 'string')) s.desktops = def.desktops;
   if (!s.desktops.some((d) => d.id === s.activeDesktopId)) s.activeDesktopId = s.desktops[0].id;
+  // A single malformed list entry must not take an app down, so entries missing required text are dropped.
+  const rows = <T,>(list: T[], ...fields: string[]) => list.filter((x) => isObj(x) && fields.every((f) => typeof (x as Json)[f] === 'string'));
+  const strings = (list: string[]) => list.filter((x) => typeof x === 'string');
+  s.notes = rows(s.notes, 'id', 'title', 'body'); s.events = rows(s.events, 'id', 'title', 'date', 'color'); s.notifications = rows(s.notifications, 'id', 'title', 'body', 'source');
+  s.recents = rows(s.recents, 'kind', 'ref'); s.assistant = rows(s.assistant, 'id', 'role', 'text'); s.device.bluetoothDevices = rows(s.device.bluetoothDevices, 'id', 'name', 'kind');
+  const zone = (z: string) => { try { new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch { return false; } };
+  s.searches = strings(s.searches); s.worldClocks = strings(s.worldClocks).filter(zone); s.favorites = strings(s.favorites); s.browser.bookmarks = strings(s.browser.bookmarks); s.browser.history = rows(s.browser.history, 'url'); s.update.history = rows(s.update.history, 'name', 'build');
   const known = (id: unknown) => typeof id === 'string' && id in APP_META;
   s.pinned = s.pinned.filter(known);
   s.startPinned = s.startPinned.filter(known);
   s.windows = s.windows.filter((w) => isObj(w) && known(w.appId) && !w.closing && [w.x, w.y, w.width, w.height, w.zIndex].every(Number.isFinite) && isObj(w.params) && s.desktops.some((d) => d.id === w.desktopId));
   if (!s.settings.restoreWindows) s.windows = [];
+  s.widgets = rows(s.widgets, 'id');
   s.widgets = [...s.widgets.filter((w) => def.widgets.some((d) => d.id === w.id)), ...def.widgets.filter((d) => !s.widgets.some((w) => w.id === d.id))];
   // An update caught mid-flight by a refresh goes back to a state the user can act on.
   if (s.update.status === 'checking') s.update.status = 'idle';

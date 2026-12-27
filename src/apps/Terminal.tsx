@@ -12,7 +12,7 @@ export default function Terminal({ win }: AppProps) {
   const box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null);
   const prompt = `${pathOf(fs, fs[cwd] ? cwd : HOME)}>`;
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }); }, [lines]);
-  useEffect(() => setWindowTitle(win.id, `Terminal - ${fs[cwd]?.name ?? 'User'}`), [win.id, cwd, fs]);
+  useEffect(() => { setWindowTitle(win.id, `Terminal - ${fs[cwd]?.name ?? 'User'}`); }, [win.id, cwd, fs]);
   const submit = () => {
     const h = input.trim() ? [...history, input.trim()].slice(-100) : history;
     const r = runTerminal(input, cwd, h);

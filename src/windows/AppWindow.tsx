@@ -10,10 +10,18 @@ import { type Edge, useWindowDrag } from './useWindowDrag';
 import { WindowTitleBar } from './WindowTitleBar';
 
 const EDGES: Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+/** Apps load on demand, after their window took focus. Hand focus on once the app exists, unless the user has moved it. */
+function FocusWhenReady({ windowId }: { windowId: string }) {
+  useLayoutEffect(() => {
+    const el = document.querySelector<HTMLElement>(`[data-window="${windowId}"]`);
+    if (el && document.activeElement === el) el.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
+  }, [windowId]);
+  return null;
+}
 const Body = memo(function Body({ win }: { win: WindowState }) {
   const def = APPS[win.appId], App = def.component;
   if (!App) return null;
-  return <AppErrorBoundary key={win.generation} windowId={win.id} name={def.name}><Suspense fallback={<div className="app-loading" role="status" aria-label={`Loading ${def.name}`}><AppIcon id={win.appId} size={56} /></div>}><App win={win} /></Suspense></AppErrorBoundary>;
+  return <AppErrorBoundary key={win.generation} windowId={win.id} name={def.name}><Suspense fallback={<div className="app-loading" role="status" aria-label={`Loading ${def.name}`}><AppIcon id={win.appId} size={56} /></div>}><App win={win} /><FocusWhenReady windowId={win.id} /></Suspense></AppErrorBoundary>;
 });
 
 export const AppWindow = memo(function AppWindow({ id, slot }: { id: string; slot?: { x: number; y: number; scale: number } }) {
