@@ -34,12 +34,12 @@ npm run preview
 - Boot, lock screen, optional first-run setup, restart and simulated shut down
 - Three-island taskbar, Start, universal search, Quick Settings, notifications, widgets, context menus
 - Aether Assistant: a local command interpreter that really performs what it reports. It is not an AI model.
-- Five themes, custom accent, eight wallpapers plus your own pictures, transparency, corner and text-size controls
+- Five themes, custom accent, six wallpapers plus your own pictures, transparency, corner and text-size controls
 
 **Windows**
 - Drag, resize from any edge, maximise, minimise, focus order
 - Snap by dragging to an edge, from the layout flyout on the maximise button, or by keyboard
-- Task View with live previews, and virtual desktops you can add, rename, reorder and close
+- Task View with live previews, and virtual desktops you can add, rename and close
 
 **Apps**
 - **File Explorer**: create, rename, copy, move, search and restore on a virtual disk
@@ -81,7 +81,7 @@ Everything stays in this browser. There is no server and no account.
 - **localStorage**, key `aether.win13`: settings, files, notes, events, notifications, desktops and window positions. The data carries a schema version, and older versions are migrated.
 - **IndexedDB**: pictures and drawings.
 - Damaged data is copied to `aether.win13.backup`, then the desktop starts with safe defaults. Individual bad entries are dropped and the rest is kept.
-- **Settings > System > Reset** erases it all, after asking. **Privacy & security** can export a copy first.
+- **Settings > System > Reset** erases it all, after asking.
 - Clearing site data, or using a private window, loses everything.
 
 ## Simulation boundaries
